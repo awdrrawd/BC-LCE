@@ -4,7 +4,10 @@
 // 它們原本就在上面的排除範圍內，所以新路徑也要排除。
 // 地圖房（ChatRoomMapView）的地板/牆/物件/霧效是 Assets/Map/ 下的場景圖，
 // 以字串網址交給 DrawImageEx，不排除的話會全部被染成強調色。
-const CANVAS_NO_PREFIX = ['Assets/Female3DCG/', 'Assets/Map/', 'Backgrounds/', 'Icons/Struggle/', 'Icons/LARP/', 'Icons/MagicBattle/', 'Icons/Expressions/', 'Icons/Activity/', 'Screens/', 'http'];
+// Icons/Previews/ 是物品方塊右下角的徽章（官方鎖、ECHO、SCE…）。Dialog 的 HTML 按鈕走 ElementButton._ParseIcons，
+// 本來就不會被染色；Appearance 畫面是 canvas 的 DrawPreviewIcons → DrawImageResize(字串路徑)，
+// 不排除的話會被染成強調色，造成兩個畫面不一致。整個資料夾排除 = 兩邊都不染。
+const CANVAS_NO_PREFIX = ['Assets/Female3DCG/', 'Assets/Map/', 'Backgrounds/', 'Icons/Struggle/', 'Icons/LARP/', 'Icons/MagicBattle/', 'Icons/Expressions/', 'Icons/Activity/', 'Icons/Previews/', 'Screens/', 'http'];
 const HTML_NO_PREFIX = [...CANVAS_NO_PREFIX, 'data:'];
 
 const BASE_NO_FILES = [
