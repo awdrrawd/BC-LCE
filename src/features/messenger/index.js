@@ -6,7 +6,7 @@ export { stripBeepMetadata } from './codec.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 即時通訊（instantMessenger）—— 移植自 WCE instantMessenger.js
 //
-//   • 左下角一顆聊天鈕（Icons/Small/Chat.png），有未讀時變紅
+//   • 左下角一顆聊天鈕（Icons/Chat.png），有未讀時變紅
 //   • 點開後是自己的 UI：左側好友清單（含線上狀態/未讀標記/搜尋）＋ 右側訊息與輸入框
 //   • 瀏覽器提示沿用 BC 的 NotificationRaise("Beep")（不在當前頁面時會跳）
 //
