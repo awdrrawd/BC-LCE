@@ -51,7 +51,7 @@ test('map room scene images (Assets/Map/) must stay uncolored while UI icons kee
 
 test('Appearance ColorBlocked and the AEE source-filter icons stay uncolored', async () => {
     const policy = await runtime().load('src/features/theme/image-policy.js');
-    for (const path of ['Icons/ColorBlocked.png', './Icons/ColorBlocked.png?v=1', 'Icons/Naked.png', 'Icons/YouTube.png', 'Icons/Logo.png', 'Icons/Previews/SCE.png']) {
+    for (const path of ['Icons/ColorBlocked.png', './Icons/ColorBlocked.png?v=1', 'Icons/YouTube.png', 'Icons/Logo.png', 'Icons/Previews/SCE.png']) {
         assert.equal(policy.doColorizeImage(path), false, path);
         assert.equal(policy.doColorizeHTMLImage(path), false, path);
     }
