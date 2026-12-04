@@ -48,3 +48,16 @@ test('map room scene images (Assets/Map/) must stay uncolored while UI icons kee
     }
     assert.equal(policy.doColorizeImage('Icons/Range/1.png'), true);
 });
+
+test('Appearance ColorBlocked and the AEE source-filter icons stay uncolored', async () => {
+    const policy = await runtime().load('src/features/theme/image-policy.js');
+    for (const path of ['Icons/ColorBlocked.png', './Icons/ColorBlocked.png?v=1', 'Icons/Naked.png', 'Icons/YouTube.png', 'Icons/Logo.png', 'Icons/Previews/SCE.png']) {
+        assert.equal(policy.doColorizeImage(path), false, path);
+        assert.equal(policy.doColorizeHTMLImage(path), false, path);
+    }
+    assert.equal(policy.doColorizeImage('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAACXBIWXMAAAsTAAALEwEAmpwYAAAJFUlEQVRoge2aSYwdRxnHf19Vb2+Z1Us8HsfETgyIcAAEYVFQpBwSgsSBEzc4cCAIzuHCgXPEcgEUbogryjlSJCIkFCJCFCABidhDEiWxPTO2M/Pmbf26u+rjUD' + 'ZZZZ'), false);
+    assert.equal(policy.doColorizeImage('data:image/png;base64,AAAA'), true);
+    assert.equal(policy.registerNoColorizeImage('data:image/png;base64,SCEKIT'), true);
+    assert.equal(policy.doColorizeImage('data:image/png;base64,SCEKIT'), false);
+    assert.equal(policy.doColorizeHTMLImage('Icons/Range/1.png'), true);
+});

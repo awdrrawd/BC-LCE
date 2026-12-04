@@ -14,6 +14,7 @@ import { refreshI18n } from './core/i18n.js';
 import { getCryptoKey } from './storage/credentials.js';
 import { captureAndSaveProfile } from './loginpage/profile-capture.js';
 import { loadFeatureSettings, postFeatureSettings, getFeature, setFeature, fSettings, initGlobalFeatures } from './core/feature-settings.js';
+import { registerNoColorizeImage } from './features/theme/image-policy.js';
 import { Theme, isThemeEnabled, getMainColor, getAccentColor, getTextColor, getPalette, isDarkTheme } from './core/theme-api.js';
 import { installSettingsPage } from './settings/settings-page.js';
 import { installCommander } from './commands/commander.js';
@@ -206,6 +207,8 @@ if (LCE_ALREADY_LOADED) {
             WCECompatibility: Object.freeze({ isLoaded: isWceLoaded, isFeatureEnabled: isWceFeatureEnabled, shouldLceHandle, overlaps: WCE_OVERLAPS }),
             // 主題色 API：建議用 LCE.Theme.*（Theme.enabled 判斷開關；未啟用時顏色一律 null）。
             Theme,
+            // 登記「不要被主題染色」的圖示（data/blob/路徑，完整字串比對）；供其他擴充使用
+            registerNoColorizeImage,
             isThemeEnabled,
             // 向後相容的扁平取色（等同 Theme.*，未啟用時同樣回 null）
             getMainColor,
