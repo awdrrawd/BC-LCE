@@ -19,7 +19,7 @@ const BASE_NO_FILES = [
     'Icons/Infiltration.png', 'Icons/Lock.png', 'Icons/LockMenu.png', 'Icons/MagicSchool.png', 'Icons/Online.png',
     'Icons/Platform.png', 'Icons/Poker.png', 'Icons/Search.png', 'Icons/Security.png', 'Icons/ServiceBell.png',
     'Icons/Title.png', 'Icons/Use.png', 'Icons/Logo.png', 'Icons/WinkNone.png', 'Icons/Color.png', 'Icons/ColorChange.png',
-    'Icons/ColorChangeMulti.png', 'Icons/ColorBlocked.png', 'Icons/Naked.png', 'Icons/YouTube.png',
+    'Icons/ColorChangeMulti.png', 'Icons/ColorBlocked.png', 'Icons/YouTube.png',
 ];
 // 更衣室 Appearance 的「無法改色」圖示（Icons/ColorBlocked.png）與 AEE 更衣室的三顆來源過濾鈕
 // （BC Logo、ECHO 漢堡、SCE）本身已有配色，不可被主題強調色蓋掉。
