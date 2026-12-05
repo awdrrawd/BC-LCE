@@ -32,6 +32,7 @@ The settings page has ten categories:
 | **Performance** | Visible chat-log size with auto-pruning, texture quality (lower character resolution), staggered room character rebuilds (experimental), low frame-rate mode, FPS counter, drawing-cache clearing… |
 | **Cheats & Anti-cheat** | Anti-cheat (thresholds by relationship) with automatic blacklisting, UWALL, lockpicking order reveal, layering while bound, auto progress while struggling, let IMs bypass BCX beep limits |
 | **Misc** | Automatic relogin on disconnect (including login-elsewhere detection), confirm before leaving the game, prompt before loading third-party content, auto-ghost unnatural new accounts, safeword keeps interaction permission, quick Mixed / Female region switch, hide the arousal meter in the wardrobe |
+| **Hotfixes** | BCX curse checks work with both switches off. Local LCE dialogs offer backup then repair or direct repair; temporary accommodation and the SUB curse-page repair button are independent, off by default. Repairs stored data even when items are unworn, using native BCX backup/import. Choose repair or temporary hotfix first, then confirm backup; verify the complete category after import. See [details](docs/bcx-curse-hotfix.md). |
 | **Animal** | Ear wiggling, tail wagging, wing flapping (see below) |
 | **Storage** | View, back up and delete `ExtensionSettings` data |
 
@@ -118,6 +119,7 @@ Most documents are written in Traditional Chinese.
 - [Chat buttons and test cleanup](docs/chat-buttons-test-audit.md)
 - [File move map](docs/file-moves.json) (old path → new path, for reading the review records)
 - [Responsive / LCE expression and mouth-shape ownership](docs/responsive-ownership-review.md)
+- [BCX curse repair and backups](docs/bcx-curse-hotfix.md)
 - [Unfinished work and acceptance](docs/unfinished-work.md)
 - Review records: [2026-09-05 code structure review](docs/code-review-2026-09-05.md) and [2026-10-06 code audit](docs/code-audit-2026-10-06.md) (they record the state at the time and do not describe the current state)
 
@@ -139,7 +141,7 @@ src/
                      chat / social / messenger / theme / expressions / wardrobe /
                      safety / performance / vertical / animal (animation playback, pose logic,
                      7-language triggers, settings preview) /
-                     echo-mouth-pull / petsuit-render / region-switch / misc …
+                     echo-mouth-pull / petsuit-render / region-switch / hotfix (BCX curse hotfix) / misc …
   game/              Thin wrappers around BC functions (chat actions, room search and
                      navigation, language)
   loginpage/         Horizontal login page (background, account carousel, settings overlay,

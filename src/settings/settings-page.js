@@ -1,3 +1,4 @@
+import { isCurseDialogOpen } from '../features/hotfix/bcx-curse-dialog.js';
 // ════════════════════════════════════════════════════════════════════════════
 // LCE 設定頁（Canvas，掛進 BC 偏好設定）
 // 移植自 WCE src/functions/settingsPage.ts，改用 LCE 的 schema / i18n / 儲存層。
@@ -103,6 +104,13 @@ function visibleSettings() {
 
 function settingLayouts() {
     const entries = visibleSettings();
+    if (currentCategory === 'hotfix') {
+        const positions = { bcxCurseHotfixCheck: [750, Y_START, 300], bcxCurseHotfix: [360, Y_START + Y_INC, 400], bcxCurseHotfixSub: [800, Y_START + Y_INC, 800] };
+        return entries.map((entry, index) => {
+            const [x, y, width] = positions[entry[0]] || [300, Y_START + (index + 1) * Y_INC, 1200];
+            return { entry, x, y, width, controlX: SEL_OFFSET, controlW: SEL_WIDTH };
+        });
+    }
     if (!PANEL_CATEGORIES.has(currentCategory)) {
         return entries.map((entry, index) => ({ entry, x: 300, y: Y_START + index * Y_INC, width: 1200, controlX: SEL_OFFSET, controlW: SEL_WIDTH }));
     }
@@ -418,6 +426,8 @@ function run() {
         DrawText(T('lce_click_hint'), 300, 190, 'Gray', 'Silver');
     }
 
+    if (currentCategory === 'hotfix') DrawTextFit(T('hf_title'), 300, Y_START + ITEM_H / 2, 420, 'Black');
+
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
         const { x, y, width, controlX } = layout;
@@ -470,7 +480,9 @@ function run() {
 
     // 描述說明框。左緣從 300 移到 200、寬度補回 100 讓右緣仍停在 1900 ——
     // 說明文字是靠 DrawTextFit 縮字來塞進框裡的，框愈窄字就被壓得愈小愈難讀。
-    if (currentCategory === 'animal' && animalHintOpen) {
+    if (currentCategory === 'hotfix' && (!currentSetting || currentSetting === 'bcxCurseTitle')) {
+        drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('hf_description'));
+    } else if (currentCategory === 'animal' && animalHintOpen) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('animal_preview_none'));
     } else if (currentSetting && DEFAULT_FEATURE_SETTINGS[currentSetting]) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T(DEFAULT_FEATURE_SETTINGS[currentSetting].desc));
@@ -484,6 +496,8 @@ function run() {
 }
 
 function click() {
+    if (isCurseDialogOpen()) return;
+    if (currentCategory === 'hotfix' && MouseIn(300, Y_START, 420, ITEM_H)) { currentSetting = 'bcxCurseTitle'; return; }
     closeSettingDropdown();
     animalHintOpen = false;   // 任何其他點擊都收起「i」的說明
     if (MouseIn(...HEADER_RECTS.exit)) {
@@ -810,6 +824,7 @@ function isBarDraggable(key, def) {
  * click() 照樣在放開滑鼠時觸發，兩邊算出來的值本來就該一致，不需要互相攔截。
  */
 function onGlobalMouseDown() {
+    if (isCurseDialogOpen()) return;
     if (currentCategory === null) return;
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
@@ -827,6 +842,7 @@ function onGlobalMouseDown() {
  */
 let wheelSaveTimer = 0;
 function onGlobalWheel(e) {
+    if (isCurseDialogOpen()) return;
     if (currentCategory === null || e.ctrlKey || !e.deltaY) return;
     if (isStorageManagerOpen() || isTrustedDomainManagerOpen() || isSettingDropdownOpen()) return;
     if (typeof PreferenceExtensionsCurrent !== 'undefined' && PreferenceExtensionsCurrent?.Identifier !== 'LCE') return;
@@ -884,6 +900,7 @@ function handleInputClick(key, def, layout) {
 // ───────────────────────────── 註冊 ─────────────────────────────
 
 function keyHandler(e) {
+    if (isCurseDialogOpen()) return;
     if (e.key === 'Escape' && isSettingDropdownOpen()) {
         closeSettingDropdown(); e.stopPropagation(); e.preventDefault(); return;
     }

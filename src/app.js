@@ -42,6 +42,7 @@ import { installArousal } from './features/expressions/arousal.js';
 import { installPerformance } from './features/performance/index.js';
 import { installCheats } from './features/safety/cheats.js';
 import { installMisc } from './features/misc.js';
+import { installBcxCurseHotfix, bcxCurseHotfixApi } from './features/hotfix/bcx-curse.js';
 import { installEchoMouthPull } from './features/echo-mouth-pull.js';
 import { installChatQol, installPetsuitSync } from './features/chat-qol.js';
 import { installAnimalAnimations } from './features/animal/index.js';
@@ -138,6 +139,7 @@ if (LCE_ALREADY_LOADED) {
                     ['慾望', installArousal],
                     ['效能', installPerformance],
                     ['雜項', installMisc],
+                    ['BCX 詛咒熱修', installBcxCurseHotfix],
                     ['Echo 嘴部牽引', installEchoMouthPull],
                     ['聊天互動', installChatQol],
                     ['寵物服同步', installPetsuitSync],
@@ -203,6 +205,8 @@ if (LCE_ALREADY_LOADED) {
             // 功能設定
             getFeature,
             setFeature,
+            // BCX 詛咒熱修診斷：check() 唯讀檢測、fix() 修復、accommodated() 目前以「遷就」處理的部位
+            bcxCurseHotfix: bcxCurseHotfixApi,
             // 共存診斷：只有 WCE 完整啟動且對應功能真的開啟時，LCE 才會避讓。
             WCECompatibility: Object.freeze({ isLoaded: isWceLoaded, isFeatureEnabled: isWceFeatureEnabled, shouldLceHandle, overlaps: WCE_OVERLAPS }),
             // 主題色 API：建議用 LCE.Theme.*（Theme.enabled 判斷開關；未啟用時顏色一律 null）。
