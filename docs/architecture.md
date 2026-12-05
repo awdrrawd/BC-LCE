@@ -57,7 +57,7 @@ src/
 
 ## 驗證
 
-執行 `npm test`（2026-10-27 為 229 項）與 `npm run build`。測試以 Node VM 載入實際模組，模擬 BC、DOM、socket 和 IndexedDB，涵蓋設定交易、非同步競態、信任來源、hook 還原與卸載；不能取代實際 BC 和其他插件並存時的介面驗收。Pages 工作流程會先測試再建置；`tests/architecture-page.test.mjs` 另外檢查互動架構圖引用的檔案都存在、頁面不使用 `innerHTML`、沒有會在 Pages 上 404 的相對連結，且建置會輸出該頁面。
+執行 `npm test`（測試數以本次執行結果為準）與 `npm run build`。測試以 Node VM 載入實際模組，模擬 BC、DOM、socket 和 IndexedDB，涵蓋設定交易、非同步競態、信任來源、hook 還原與卸載；不能取代實際 BC 和其他插件並存時的介面驗收。Pages 工作流程會先測試再建置；`tests/architecture-page.test.mjs` 另外檢查互動架構圖引用的檔案都存在、頁面不使用 `innerHTML`、沒有會在 Pages 上 404 的相對連結，且建置會輸出該頁面。
 
 詳細問題與實施狀態見 [程式碼檢視報告](./code-review-2026-09-05.md)。互動圖已更新為目前的責任分組與主要事件流程，不代表完整 import 關係。未完工作以 [未完工作與驗收](./unfinished-work.md) 為準。
 
@@ -76,3 +76,7 @@ src/
 - 互動架構圖補上遺漏的 `core/send-budget.js`（動物動畫與個資分享共用的發送預算）與 `features/social/profile-share.js`，頁尾連結改為 GitHub 絕對網址（相對的 `.md` 連結在 Pages 上不存在）。
 - 修正 CodeQL `js/xss-through-dom` 警報：架構圖的 `draw()`／`show()` 改以 DOM API 建立節點，不再把從 DOM 讀回的文字當 HTML 重新解析（見 [安全說明](./security-notes.md)）。
 - 互動架構圖納入 Pages 發布。
+
+## BCX 詛咒修復
+
+`features/hotfix/bcx-curse.js` 分別管理暫時熱修與 SUB 按鈕；檢測入口不依賴開關。`bcx-curse-core.js` 處理格式與內容比對，`bcx-curse-service.js` 負責原生壓縮備份、完整分類匯入及寫入後驗證，`bcx-curse-dialog.js` 擁有 LCE 本地置中視窗與取消流程，`bcx-curse-sub.js` 適配 BCX 詛咒列表。設定頁透過 `actions.js` 呼叫，避免 schema 循環依賴。詳見 [功能說明](bcx-curse-hotfix.md)。

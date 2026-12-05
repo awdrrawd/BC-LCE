@@ -32,6 +32,7 @@
 | **效能** | 聊天記錄可見數與自動清除、貼圖畫質（降低角色解析度）、多人角色重繪分流（實驗）、低幀率模式、FPS 顯示、繪圖快取清除… |
 | **作弊 & 反作弊** | 反作弊（依關係設門檻）與自動黑名單、UWALL、顯示翹鎖順序、綑綁時可使用分層、掙扎時自動增加進度、繞過 BCX beep 限制 |
 | **雜項** | 斷線自動重連（含異地登入判斷）、離開遊戲確認、載入第三方內容前提示、自動 ghost 異常新帳號、安全詞不變更互動權限、混合／女性區快速切換、隱藏衣櫃興奮條 |
+| **熱修** | BCX 詛咒檢測隨時可用。LCE 置中視窗提供先備份再修復／直接修復；暫時熱修與 SUB 詛咒頁修復按鈕各自獨立、預設關閉。不需穿戴即可修復儲存資料，使用 BCX 原生備份及匯入；先選修復／僅熱修，再確認備份方式，匯入後驗證完整分類。詳見 [功能說明](docs/bcx-curse-hotfix.md) |
 | **動物** | 耳朵擺動、尾巴搖擺、翅膀拍動（見下） |
 | **容量管理** | `ExtensionSettings` 的容量檢視、備份與刪除 |
 
@@ -116,6 +117,7 @@ BC R132 起的原生衣櫃已內建角色預覽與覆蓋確認，LCE 不再另�
 - [聊天按鈕與測試整理](docs/chat-buttons-test-audit.md)
 - [檔案搬移對照](docs/file-moves.json)（舊路徑 → 新路徑，供對照審查紀錄）
 - [Responsive／LCE 表情與口型分工](docs/responsive-ownership-review.md)
+- [BCX 詛咒修復與備份](docs/bcx-curse-hotfix.md)
 - [未完工作與驗收](docs/unfinished-work.md)
 - 審查紀錄：[2026-09-05 程式結構審查](docs/code-review-2026-09-05.md)、[2026-10-06 程式健檢](docs/code-audit-2026-10-06.md)（記錄當時的狀況，不代表現況）
 
@@ -134,7 +136,7 @@ src/
   features/          各功能模組，各自提供 installXxx()：
                      chat / social / messenger / theme / expressions / wardrobe /
                      safety / performance / vertical / animal（動物動畫：播放、姿勢邏輯、七語言觸發詞、設定頁預覽）/
-                     echo-mouth-pull / petsuit-render / region-switch / misc …
+                     echo-mouth-pull / petsuit-render / region-switch / hotfix（BCX 詛咒熱修）/ misc …
   game/              對 BC 函式的薄封裝（聊天動作、房間搜尋與導覽、語言）
   loginpage/         橫式登入頁（背景、帳號輪播、設定浮層、BC 原生隱藏 + FUSAM 透傳）
   settings/          遊戲內設定頁（容量管理、色彩選擇器、信任來源管理）

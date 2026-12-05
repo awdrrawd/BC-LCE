@@ -2,6 +2,7 @@ import { createThemeActions } from '../settings/theme-actions.js';
 import { saveAnimalPose, clearAnimalAnim, MAX_CYCLES, MIN_DELAY, MAX_DELAY } from '../features/animal/actions.js';
 import { applyAnimationEngineSetting } from '../game/setting-effects.js';
 import { grantWardrobe } from '../game/setting-effects.js';
+import { runBcxCurseCheck } from '../features/hotfix/actions.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 功能設定 Schema（仿 WCE src/util/settings.ts 的 defaultSettings）
 // 每一項描述一個設定：型別、預設值、所屬分類、停用條件、切換副作用。
@@ -31,7 +32,7 @@ import { grantWardrobe } from '../game/setting-effects.js';
 
 // 設定頁分類（順序即設定頁清單順序）
 export const CATEGORIES = [
-    'chat', 'theme', 'ui', 'immersion', 'wardrobe', 'performance', 'cheats', 'misc', 'animal', 'storage'
+    'chat', 'theme', 'ui', 'immersion', 'wardrobe', 'performance', 'cheats', 'misc', 'animal', 'hotfix', 'storage'
 ];
 
 // Explicit panel groups keep display order independent of stored setting keys.
@@ -642,6 +643,22 @@ export const DEFAULT_FEATURE_SETTINGS = {
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('hideArousalMeter'),
     },
     // 註：指令系統（/lce、/w、/beep…）沒有開關 —— 它是必要功能，一律啟用。
+
+    // ───────────────────────── hotfix 熱修 ─────────────────────────
+    // 檢測永遠可用；熱修與遠端修復按鈕各自獨立。
+    bcxCurseHotfixCheck: {
+        label: 's_bcxCurseHotfixCheck', desc: 'sd_bcxCurseHotfixCheck',
+        type: 'action', category: 'hotfix', disabled: () => false,
+        actionLabel: 's_bcxCurseHotfixCheck', actionDoneLabel: 's_bcxCurseHotfixCheck', run: runBcxCurseCheck,
+    },
+    bcxCurseHotfix: {
+        label: 's_bcxCurseHotfix', desc: 'sd_bcxCurseHotfix',
+        type: 'checkbox', value: false, category: 'hotfix', disabled: () => false, sideEffects: logChange('bcxCurseHotfix'),
+    },
+    bcxCurseHotfixSub: {
+        label: 's_bcxCurseHotfixSub', desc: 'sd_bcxCurseHotfixSub',
+        type: 'checkbox', value: false, category: 'hotfix', disabled: () => false, sideEffects: logChange('bcxCurseHotfixSub'),
+    },
 
     // ───────────────────────── hidden 隱藏（不顯示於設定頁）─────────────────────────
     // 3 組主題紀錄快照；由 saveThemeSlot / loadThemeSlot 存取。

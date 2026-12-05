@@ -147,3 +147,18 @@ test('animal rows and tabs stay left of the preview block (right edge ≤ 1460)'
         }
     }
 });
+
+
+test('hotfix layout has an independent check and two indented switches; Escape leaves modal in control', async () => {
+    const { rt, t } = await setup();
+    const rows = t.layouts('hotfix', 0);
+    assert.deepEqual(Array.from(rows, row => row.entry[0]), ['bcxCurseHotfixCheck', 'bcxCurseHotfix', 'bcxCurseHotfixSub']);
+    assert.equal(rows[0].entry[1].disabled({}), false);
+    assert.equal(rows[1].y, rows[2].y);
+    assert.ok(rows[1].y > rows[0].y);
+    assert.ok(rows[1].x + rows[1].width <= rows[2].x);
+    const dialog = rt.document.createElement('div'); dialog.id = 'lce-curse-dialog'; rt.document.body.append(dialog);
+    const event = keyEvent('Escape'); t.key(event);
+    assert.equal(t.category(), 'hotfix');
+    assert.equal(event.stopped, false, 'Escape must reach the dialog, not navigate behind it');
+});

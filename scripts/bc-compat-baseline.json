@@ -1,6 +1,5 @@
 {
   "gameVersion": "R134",
-  "commit": "b3afd52e44f69c4a6bcd826993679ecfb5336556",
   "functions": {
     "ActivityCheckPrerequisites": {
       "hash": "2E8F2D62",
@@ -293,6 +292,14 @@
     "GameRun": {
       "hash": "D7D4A488",
       "file": "Scripts/Game.js"
+    },
+    "InformationSheetClick": {
+      "hash": "80547B77",
+      "file": "Screens/Character/InformationSheet/InformationSheet.js"
+    },
+    "InformationSheetExit": {
+      "hash": "279981A2",
+      "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "InformationSheetRun": {
       "hash": "82ADDEDB",
