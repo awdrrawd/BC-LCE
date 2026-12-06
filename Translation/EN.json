@@ -372,6 +372,8 @@
     "sd_verticalChatSearch": "Vertical room search layout in portrait.",
     "s_verticalChatRoom": "Vertical chatroom UI",
     "sd_verticalChatRoom": "Vertical chatroom layout in portrait.",
+    "s_profileLegacyUI": "Legacy profile UI",
+    "sd_profileLegacyUI": "Information sheet uses the older two-column layout: identity and owner on the left, relationships/skills/reputation/traits as tabs on the right, with smaller text. Off by default (native three columns); reopen the sheet after changing. [Shared setting]",
     "v_fake_input_title": "Type a message",
     "v_fake_input_cancel": "Cancel",
     "v_fake_input_send": "Send",

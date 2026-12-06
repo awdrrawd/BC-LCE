@@ -325,6 +325,8 @@
     "sd_verticalChatSearch": "直向時使用直式房間搜尋版面。",
     "s_verticalChatRoom": "直式聊天室介面",
     "sd_verticalChatRoom": "直向時使用直式聊天室版面。",
+    "s_profileLegacyUI": "Profile 舊式 UI",
+    "sd_profileLegacyUI": "資料頁改用舊式兩欄版面：左側身分與主人，右側以分頁切換關係／技能／名聲／特質，字級較小。預設關閉（原生三欄）；變更後需重新開啟資料頁。【共用設定】",
     "v_fake_input_title": "輸入訊息",
     "v_fake_input_cancel": "取消",
     "v_fake_input_send": "送出",

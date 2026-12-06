@@ -34,6 +34,7 @@ import { installUiColors } from './features/theme/ui-colors.js';
 import { installWelcome } from './features/social/welcome.js';
 import { installHello } from './features/social/hello.js';
 import { installBadges } from './features/social/badges.js';
+import { installInfoSheetLayout } from './features/social/info-sheet-layout.js';
 import { installPastProfiles } from './features/social/past-profiles.js';
 import { installInstantMessenger } from './features/messenger/index.js';
 import { installCharTalk } from './features/expressions/char-talk.js';
@@ -135,6 +136,7 @@ if (LCE_ALREADY_LOADED) {
                     ['歡迎訊息', installWelcome],
                     ['打招呼', installHello],
                     ['徽章', installBadges],
+                    ['資料頁舊式版面', installInfoSheetLayout],
                     ['角色對話', installCharTalk],
                     ['慾望', installArousal],
                     ['效能', installPerformance],

@@ -301,6 +301,10 @@
       "hash": "279981A2",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
+    "InformationSheetLoad": {
+      "hash": "1121BD37",
+      "file": "Screens/Character/InformationSheet/InformationSheet.js"
+    },
     "InformationSheetRun": {
       "hash": "82ADDEDB",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
