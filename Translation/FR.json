@@ -325,6 +325,8 @@
     "sd_verticalChatSearch": "Mise en page verticale de la recherche de salles en mode portrait.",
     "s_verticalChatRoom": "Salle de chat verticale",
     "sd_verticalChatRoom": "Mise en page verticale de la salle de chat en mode portrait.",
+    "s_profileLegacyUI": "Ancienne interface du profil",
+    "sd_profileLegacyUI": "La fiche d'information reprend l'ancienne mise en page à deux colonnes : identité et propriétaire à gauche, relations/compétences/réputation/traits en onglets à droite, avec un texte plus petit. Désactivé par défaut (trois colonnes natives) ; rouvrez la fiche après modification. [Réglage partagé]",
     "v_fake_input_title": "Saisir un message",
     "v_fake_input_cancel": "Annuler",
     "v_fake_input_send": "Envoyer",

@@ -325,6 +325,8 @@
     "sd_verticalChatSearch": "Vertikales Raumsuche-Layout im Hochformat.",
     "s_verticalChatRoom": "Vertikaler Chatraum",
     "sd_verticalChatRoom": "Vertikales Chatraum-Layout im Hochformat.",
+    "s_profileLegacyUI": "Altes Profil-UI",
+    "sd_profileLegacyUI": "Das Infoblatt nutzt das ältere zweispaltige Layout: links Identität und Besitzer, rechts Beziehungen/Fähigkeiten/Ruf/Eigenschaften als Tabs, mit kleinerer Schrift. Standardmäßig aus (natives Dreispalten-Layout); nach Änderung das Infoblatt neu öffnen. [Gemeinsame Einstellung]",
     "v_fake_input_title": "Nachricht eingeben",
     "v_fake_input_cancel": "Abbrechen",
     "v_fake_input_send": "Senden",

@@ -325,6 +325,8 @@
     "sd_verticalChatSearch": "竖向时使用竖式房间搜寻版面。",
     "s_verticalChatRoom": "竖式聊天室界面",
     "sd_verticalChatRoom": "竖向时使用竖式聊天室版面。",
+    "s_profileLegacyUI": "Profile 旧式 UI",
+    "sd_profileLegacyUI": "资料页改用旧式两栏版面：左侧身份与主人，右侧以分页切换关系／技能／名誉／特质，字号较小。默认关闭（原生三栏）；更改后需重新打开资料页。【共用设置】",
     "v_fake_input_title": "输入消息",
     "v_fake_input_cancel": "取消",
     "v_fake_input_send": "发送",

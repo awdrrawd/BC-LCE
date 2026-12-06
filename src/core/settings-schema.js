@@ -314,6 +314,12 @@ export const DEFAULT_FEATURE_SETTINGS = {
         label: 's_verticalChatRoom', desc: 'sd_verticalChatRoom',
         type: 'checkbox', value: false, category: 'ui', disabled: () => false, sideEffects: logChange('verticalChatRoom'),
     },
+    // BC R134+ 資料頁（InformationSheet）舊式兩欄版面，實作在 features/social/info-sheet-layout.js。
+    // 預設關閉＝原生三欄；開啟後需重新開啟資料頁才生效。
+    profileLegacyUI: {
+        label: 's_profileLegacyUI', desc: 'sd_profileLegacyUI',
+        type: 'checkbox', value: false, category: 'ui', disabled: () => false, sideEffects: logChange('profileLegacyUI'),
+    },
     // LCE 自己的介面配色。與 theme 分類（BC 主題）無關 —— 那邊染的是 BC 本體，
     // 這幾個染的是 LCE 自己畫出來的東西，所以主題關著也有效。
     // 套用在 features/ui-colors.js，改完即時生效。

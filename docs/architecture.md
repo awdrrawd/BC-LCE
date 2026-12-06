@@ -43,6 +43,7 @@ src/
 - `loginpage/`：橫式登入、帳號、背景及登入設定。
 - `features/`：聊天、社交、主題、沉浸、衣櫃、效能與安全功能。
 - `features/animal/`：耳朵／尾巴／翅膀動畫。`index.js` 負責觸發與逐格播放，`actions.js` 是不依賴其他模組的純姿勢邏輯，`triggers.js` 是七語言文字觸發詞（見 [animal-trigger-words](./animal-trigger-words.md)），`preview.js` 是設定頁預覽。設定項目的 schema 仍在 `core/settings-schema.js`，由它引用 `actions.js` 的存檔動作。
+- `features/social/info-sheet-layout.js`：`profileLegacyUI`（ui 分類，預設關閉）開啟時，在 `InformationSheetLoad` 之後把 R134 原生資料頁的節點搬成兩欄（左：身分＋主人＋權限下拉；右：分頁）。只搬移不重建，必要節點缺失就保留原生版面；選擇器集中在檔案頂端，BC 改版只需改那一段。
 - `features/performance/`：聊天容量、貼圖快取、幀率與 FPS 三個子模組，各自管理 hooks 與狀態。
 - `features/vertical/`：直式聊天與房間介面。
 - `settings/`：遊戲內設定、容量及信任來源管理。
