@@ -80,7 +80,6 @@ const CSS = `
 }
 `;
 
-let preferredTab = null;  // 使用者最後「點選」的分頁；只在點擊時更新，見 show()
 let warned = false;
 let cleanup = null;
 
@@ -110,10 +109,7 @@ export function relayoutInfoSheet(doc = document) {
     right.className = 'lce-is-right';
     right.append(bar);
 
-    // remember 只在使用者點擊時為 true。若載入時的備援也寫入，看過沒有該分頁的別人資料頁
-    //（例如沒有技能）後，回到自己的資料頁就會被洗回第一個分頁。
-    const show = (key, remember) => {
-        if (remember) preferredTab = key;
+    const show = key => {
         for (const [k, el] of tabs) el.classList.toggle('lce-is-off', k !== key);
         for (const b of bar.children) b.setAttribute('aria-checked', String(b.dataset.tab === key));
     };
@@ -127,7 +123,7 @@ export function relayoutInfoSheet(doc = document) {
         label.className = 'button-label';
         label.textContent = el.querySelector('h3')?.textContent || k;   // 用原生標題，語言自動跟著走
         b.append(label);
-        b.addEventListener('click', () => show(k, true));
+        b.addEventListener('click', () => show(k));
         bar.append(b);
         right.append(el);
     }
@@ -136,7 +132,7 @@ export function relayoutInfoSheet(doc = document) {
     body.dataset[FLAG] = '1';
     body.append(left, right);               // 必須留在 .information-sheet-body 內，否則 pointer-events 為 none
     relSlot?.classList.add('lce-is-off');   // 搬空後的外殼
-    show(tabs.some(([k]) => k === preferredTab) ? preferredTab : tabs[0][0], false);
+    show(tabs[0][0]);   // 不記憶分頁：每次開啟資料頁一律從第一個（關係）開始
     return { ok: true };
 }
 

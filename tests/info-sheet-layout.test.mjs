@@ -111,17 +111,16 @@ test('tabs are borderless buttons with a label and aria-checked for the selected
     assert.deepEqual(bar.children.map(b => b.attributes['aria-checked']), ['true', 'false', 'false']);
 });
 
-test('the last clicked tab survives visits to sheets that lack that tab', async () => {
+test('every visit starts on the first tab, whatever tab was selected last time', async () => {
     const { mod } = await setup();
     const click = (s, i) => [...s.body.children.at(-1).children[0].children[i].listeners.get('click')][0]();
-    const own = sheet();
-    mod.relayoutInfoSheet(own.doc);
-    click(own, 2);                                   // reputation
-    const other = sheet({ perms: false, tabs: ['lovers'] });   // no reputation tab here
-    mod.relayoutInfoSheet(other.doc);
-    assert.equal(other.areas.lovers.classList.contains('lce-is-off'), false);
+    const first = sheet();
+    mod.relayoutInfoSheet(first.doc);
+    click(first, 2);                                  // reputation
+    assert.equal(first.areas.reputation.classList.contains('lce-is-off'), false);
     const again = sheet();
     mod.relayoutInfoSheet(again.doc);
-    assert.equal(again.areas.reputation.classList.contains('lce-is-off'), false);
-    assert.equal(again.areas.lovers.classList.contains('lce-is-off'), true);
+    assert.equal(again.areas.lovers.classList.contains('lce-is-off'), false);
+    assert.equal(again.areas.reputation.classList.contains('lce-is-off'), true);
+    assert.equal(again.body.children.at(-1).children[0].children[0].attributes['aria-checked'], 'true');
 });
