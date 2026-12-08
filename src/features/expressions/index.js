@@ -39,6 +39,7 @@ import { ArousalExpressionStages, EventExpressions, ActivityTriggers } from './d
 import { echoExpressionEvent } from './qol-rules.js';
 import { reactionEvent } from './reactions.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 const AROUSAL_EVT = 'AutomatedByArousal';
@@ -223,7 +224,7 @@ function setPoses(poses) {
 
 /** BCX 規則查詢（沒裝 BCX 就當作沒有規則）。 */
 function bcxRule(name) {
-    try { return window.bcx?.getRuleState?.(name) ?? null; } catch { return null; }
+    try { return window.bcx?.getRuleState?.(name) ?? null; } catch (e) { reportOnce('BCX rule lookup', e); return null; }
 }
 
 // ───────────────────────── 佇列 ─────────────────────────

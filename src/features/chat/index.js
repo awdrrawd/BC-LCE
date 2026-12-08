@@ -18,6 +18,7 @@ import { createHook } from '../../core/hooks.js';
 import { getFeature } from '../../core/feature-settings.js';
 import { T } from '../../core/i18n.js';
 import { LOG, SETTING_CHANGED_EVENT } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const STYLE_ID = 'lce-chat-style';
 const HIST_CLASS = 'lce-hist-input';
@@ -338,7 +339,7 @@ export function installChat() {
     if (typeof ChatRoomCharacterViewDrawOverlay !== 'undefined') {
         hook('ChatRoomCharacterViewDrawOverlay', 4, (args, next) => {
             const r = next(args);
-            try { drawTimezoneOverlay(args[0], args[1], args[2], args[3]); } catch { /* ignore */ }
+            try { drawTimezoneOverlay(args[0], args[1], args[2], args[3]); } catch (e) { reportOnce('timezone overlay', e); }
             return r;
         });
     }
@@ -358,12 +359,12 @@ export function installChat() {
     // 悄悄話斜體：每幀依目標更新
     hook('ChatRoomRun', 4, (args, next) => {
         const r = next(args);
-        try { updateWhisperItalic(); } catch { /* ignore */ }
+        try { updateWhisperItalic(); } catch (e) { reportOnce('whisper italic', e); }
         return r;
     });
 
     // 輸入歷史：方向鍵（capture 攔截，避免與原生衝突）
-    document.addEventListener('keydown', (e) => { try { handleHistoryKey(e); } catch { /* ignore */ } }, true);
+    document.addEventListener('keydown', (e) => { try { handleHistoryKey(e); } catch (error) { reportOnce('input history key', error); } }, true);
     // 使用者真的打字時離開歷史模式（programmatic 設值不會觸發 input）
     document.addEventListener('input', (e) => { if (e.target && e.target.id === 'InputChat') resetHistoryNav(); });
     document.addEventListener('click', hideDesc);

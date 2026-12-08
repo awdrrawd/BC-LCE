@@ -12,6 +12,7 @@
 
 import modApi from '../../modsdk.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const STYLE_ID = 'lce-local-msg-style';
 
@@ -131,7 +132,7 @@ export function installLocalMessages() {
                     if (bcxTutorialShown) return null;   // 這次登入已經看過，換房不再重播
                     bcxTutorialShown = true;
                 }
-            } catch { /* 認不出來就當一般訊息放行 */ }
+            } catch (e) { reportOnce('BCX tutorial detection', e); }   // 認不出來就當一般訊息放行
             return next(args);
         });
     } catch (e) {

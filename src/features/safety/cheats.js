@@ -17,6 +17,7 @@ import { T } from '../../core/i18n.js';
 import { deepCopy } from '../../core/util.js';
 import { lceChatNotify } from '../../ui/chat/notification.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 const hook = createHook('cheats');
@@ -298,7 +299,7 @@ export function installCheats() {
             else if (StruggleProgressCurrentMinigame === 'Flexibility' && StruggleProgressFlexCircles?.length > 0) {
                 StruggleFlexibilityProcess(false);
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('auto struggle', e); }
     }, 60);
 
     // 自動掙扎：靈巧度需要抓準時機（複製 BC StruggleDexterity 的判定）
@@ -310,7 +311,7 @@ export function installCheats() {
             const distMult = Math.max(-0.5, Math.min(1,
                 (85 - Math.abs(StruggleProgressDexTarget - StruggleProgressDexCurrent)) / 75));
             if (distMult > 0.5) StruggleDexterityProcess();
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('auto struggle', e); }
     }, 0);
 
     // UWALL：把狀態同步到 OnlineSharedSettings，讓其他插件知道你開了反作弊
@@ -321,7 +322,7 @@ export function installCheats() {
                 Player.OnlineSharedSettings.Uwall = on;
                 ServerAccountUpdate.QueueData({ OnlineSharedSettings: Player.OnlineSharedSettings });
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('UWALL sync', e); }
         return next(args);
     });
 

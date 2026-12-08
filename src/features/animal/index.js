@@ -6,6 +6,7 @@ import modApi from '../../modsdk.js';
 import { sendBudget, installSendBudgetHook } from '../../core/send-budget.js';
 import { getAnimTypeFromMsg } from './triggers.js';
 import { SLOTS, ANIMAL_TYPES, fallbackCycles, clampCycles, clampDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const hook = createHook('animal-animations');
 
@@ -359,7 +360,7 @@ export function installAnimalAnimations() {
         }
         bind();
         try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch { /* ignore */ }
+        catch (e) { reportOnce('ServerInit hook', e); }
     })();
 
     hook('ChatRoomLeave', 10, (args, next) => {

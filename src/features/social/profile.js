@@ -18,6 +18,7 @@ import { createPositionableButton, exposeButton } from '../../core/public-api.js
 import { T } from '../../core/i18n.js';
 import { positionElement, injectStyle } from '../../core/util.js';
 import { processChatAugmentsForLine } from '../chat/chat-augments.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const LCE_OWNS_CLASS = 'lce-owns-bio';     // 掛在 body：LCE 正在管 BIO 時藏掉 WCE 的富文本層
 const LCE_EDITING_CLASS = 'lce-bio-editing'; // 掛在 body：編輯狀態，用 !important 強制 textarea 可見（見頂部說明）
@@ -304,7 +305,7 @@ export function installProfile() {
                 } else if (protectOn()) {
                     showTextArea(true); setReadOnly(true);
                 }
-            } catch { /* ignore */ }
+            } catch (e) { reportOnce('profile page hook', e); }
             return ret;
         } finally { restoreViewButtons(faked); }
     });
@@ -331,7 +332,7 @@ export function installProfile() {
                     const div = document.getElementById(RICH_ID);
                     if (div) { div.textContent = profileText(); processChatAugmentsForLine(div, () => false); }
                 }
-            } catch { /* ignore */ }
+            } catch (e) { reportOnce('profile page hook', e); }
             return ret;
         } finally { restoreViewButtons(faked); }
     });

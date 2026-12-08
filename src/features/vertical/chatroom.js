@@ -11,6 +11,7 @@
 import { getCanvas, injectStyle, removeStyle, isPortrait, getLockedVH } from '../../core/util.js';
 import { createScope } from '../../core/lifecycle.js';
 import { Z, forceCanvasStyle, clearCanvasStyle } from './common.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 // ───────────────────────── 聊天室本體 ─────────────────────────
 let crActive = false;
@@ -305,7 +306,7 @@ function drStartMirror() {
         if (++frame % 2 === 0) {
             ctx.clearRect(0, 0, vw, cvH);
             const d = getDialogRect();
-            try { ctx.drawImage(src, 1000, 0, 1000, 1000, d.left, d.top - cvH, d.width, d.height); } catch { /* ignore */ }
+            try { ctx.drawImage(src, 1000, 0, 1000, 1000, d.left, d.top - cvH, d.width, d.height); } catch (e) { reportOnce('dialog mirror draw', e); }
         }
         drMoveDomElements();
     };

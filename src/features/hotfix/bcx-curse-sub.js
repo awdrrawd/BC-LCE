@@ -3,6 +3,7 @@ import { createScope } from '../../core/lifecycle.js';
 import { T } from '../../core/i18n.js';
 import { getApi } from './bcx-curse-service.js';
 import { openCurseRepair, isCurseDialogOpen } from './bcx-curse-dialog.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const RECT = [1815, 305, 90, 90];
 
@@ -39,7 +40,7 @@ export function installSubButton() {
                 const api = getApi();
                 const values = await Promise.all(['exportimport_export', 'curses_normal', 'curses_limited'].map(p => api.sendQuery('permissionAccess', p, target.MemberNumber)));
                 if (alive && version === generation) permission = values[0] === true && (values[1] === true || values[2] === true);
-            }).catch(() => { if (alive && version === generation) permission = false; })
+            }).catch((e) => { reportOnce('BCX curse permission check', e); if (alive && version === generation) permission = false; })
                 .finally(() => { if (alive && version === generation) pending = false; });
         }
         if (permission) DrawButton(...RECT, '', 'White', 'Icons/Crafting.png', T('hf_title'));

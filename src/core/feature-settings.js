@@ -15,6 +15,7 @@ import { parseJSON } from './serialization.js';
 import { DEFAULT_FEATURE_SETTINGS, defaultValues, globalKeys, clampBar } from './settings-schema.js';
 import { FEATURE_SETTINGS_VERSION, LCE_EXT_KEY, SETTINGS_KEY, SETTING_CHANGED_EVENT, LOG } from './constants.js';
 import { readRoot as readGlobalRoot } from './settings-root.js';
+import { reportOnce } from './diagnostics.js';
 
 // 載入後即為完整設定物件；載入前為空物件（getFeature 會 fallback 到預設）。
 export let fSettings = {};
@@ -25,7 +26,7 @@ let accountSettingsLoaded = false;
 
 function decompress(b) {
     try { return (typeof LZString !== 'undefined' && b) ? LZString.decompressFromBase64(b) : null; }
-    catch { return null; }
+    catch (e) { reportOnce('settings decompress', e); return null; }
 }
 
 // ───────────────────────── 全域設定（ui / theme）─────────────────────────

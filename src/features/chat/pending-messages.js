@@ -5,6 +5,7 @@
 
 import modApi from '../../modsdk.js';
 import { shouldLceHandle } from '../../core/wce-compat.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const STYLE_ID = 'lce-pending-style';
 const HIDDEN_TYPE = 'Hidden';
@@ -62,7 +63,7 @@ export function installPendingMessages() {
                 const nonceText = String(tag?.Text ?? '');
                 if (/^\d{1,16}$/u.test(nonceText)) document.querySelector(`[data-nonce='${nonceText}']`)?.remove();
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('pending message cleanup', e); }
         return ret;
     });
 

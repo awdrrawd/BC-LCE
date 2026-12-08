@@ -1,5 +1,6 @@
 import { createHook } from '../../core/hooks.js';
 import { getFeature, getBarFeature } from '../../core/feature-settings.js';
+import { reportOnce } from '../../core/diagnostics.js';
 const hook = createHook('performance');
 // ───────────────────────── 低幀率 ─────────────────────────
 //
@@ -114,7 +115,7 @@ export function installFramePerformance() {
             }
             fpsLastTs = ts;
             if (fpsSmooth > 0) drawFps();
-        } catch { /* 畫不出來就算了，不能拖累繪製 */ }
+        } catch (e) { reportOnce('FPS overlay', e); }   // 畫不出來就算了，不能拖累繪製
         return ret;
     });
 

@@ -9,6 +9,7 @@ import { getSpeechDuration, isSimpleChat } from './expressions/char-talk.js';
 import { drawAlternatingPetsuit } from './petsuit-render.js';
 import { createSocketBinding } from '../core/lifecycle.js';
 import modApi from '../modsdk.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 const hook = createHook('chat-qol');
 let installed = false;
@@ -145,7 +146,7 @@ export function installPetsuitSync() {
         }
         bind();
         try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch { /* ignore */ }
+        catch (e) { reportOnce('ServerInit hook', e); }
     })();
 }
 

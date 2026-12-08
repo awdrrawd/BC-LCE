@@ -35,6 +35,7 @@ import { acceptLiteHello, refreshLiteIdentity, forgetLiteIdentity } from './lite
 import modApi from '../../modsdk.js';
 import { MOD_VER, LOG } from '../../core/constants.js';
 import { getFeature } from '../../core/feature-settings.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 const HIDDEN = 'Hidden';
@@ -187,6 +188,6 @@ export function installHello() {
         }
         bind();
         try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch { /* ignore */ }
+        catch (e) { reportOnce('ServerInit hook', e); }
     })();
 }
