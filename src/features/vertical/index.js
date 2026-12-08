@@ -22,6 +22,7 @@ import {
     csApply, csRemove, buildCsBg, isCsActive,
     cshApply, cshRemove, renderCshList, isCshActive, cshMarkNeedSync, cshSyncIfNeeded,
 } from './chatsearch.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 const registerHook = createHook('vertical');
@@ -159,7 +160,7 @@ export function installVertical() {
     // 設定被關掉時立刻還原，不用等使用者轉螢幕
     scope.listen(window, SETTING_CHANGED_EVENT, (e) => {
         if (e.detail?.key === 'verticalChatRoom' || e.detail?.key === 'verticalChatSearch') {
-            try { checkScene(); } catch { /* ignore */ }
+            try { checkScene(); } catch (error) { reportOnce('vertical scene check', error); }
         }
     });
 }

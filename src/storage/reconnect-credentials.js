@@ -1,4 +1,5 @@
 import { loadAccounts, decryptPassword } from './accounts.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 // Session-only cache used by automatic reconnect. Passwords never leave memory here;
 // the persisted account store remains encrypted as before.
@@ -43,7 +44,8 @@ export function warmReconnectPassword(accountName) {
             if (!plain) return null;
             cache.set(key, plain);
             return plain;
-        } catch {
+        } catch (e) {
+            reportOnce('reconnect credential decrypt', e);
             return null;
         } finally {
             pending.delete(key);

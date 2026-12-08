@@ -19,6 +19,7 @@
 
 import modApi from '../../modsdk.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 let installed = false;
@@ -37,7 +38,7 @@ export function installBadges() {
             let ret;
             try { ret = next(args); }
             finally { if (hasFbc) C.FBC = stashedFBC; }
-            try { drawBadge(args); } catch { /* 畫不出來就算了，不能拖累聊天室繪製 */ }
+            try { drawBadge(args); } catch (e) { reportOnce('badge drawing', e); }   // 畫不出來就算了，不能拖累聊天室繪製
             return ret;
         });
     } catch (e) {

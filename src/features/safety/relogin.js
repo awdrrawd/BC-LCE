@@ -20,6 +20,7 @@ import {
 } from '../../storage/reconnect-credentials.js';
 import { T } from '../../core/i18n.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 let breakCircuit = false;       // 單次重連進行中
@@ -348,7 +349,7 @@ export function installRelogin() {
                 const pass = typeof ElementValue === 'function' ? ElementValue('InputPassword') : document.getElementById('InputPassword')?.value;
                 if (name && pass) cacheReconnectPassword(name, pass);
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('relogin hook', e); }
         return next(args);
     });
 
@@ -358,7 +359,7 @@ export function installRelogin() {
             loginError = typeof r === 'string' ? r : null;
             warmCurrentPassword();
             if (r && typeof r === 'object') { backoff = RELOG_MIN_INTERVAL; }   // 登入成功資料到達；由 RelogExit / connect 結束本次斷路器
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('relogin hook', e); }
         return next(args);
     });
 

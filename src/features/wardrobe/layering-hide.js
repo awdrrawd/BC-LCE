@@ -24,6 +24,7 @@ import { SETTING_CHANGED_EVENT, LOG } from '../../core/constants.js';
 import { injectStyle, removeStyle } from '../../core/util.js';
 import { T } from '../../core/i18n.js';
 import { isWceFeatureEnabled, shouldLceHandle } from '../../core/wce-compat.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const CAP = 'layeringHide';            // 能力名（沿用 WCE 的字串，才能與 WCE 使用者互通）
 const OVERRIDE_KEY = 'WCEOverrides';   // ExtensionSettings 鍵（與 WCE 相同，勿改）
@@ -168,7 +169,7 @@ export function installLayeringHide() {
                 && typeof ChatRoomCharacterUpdate === 'function' && Player) {
                 ChatRoomCharacterUpdate(Player);
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('layering sync', e); }
     });
 
     // ── 分層選單：加上「設定要遮住哪些部位」的勾選框 ──
@@ -363,7 +364,7 @@ export function installLayeringHide() {
             if (!wceOwnsLayeringHide()
                 && Player?.Appearance?.some(a => Array.isArray(a?.Property?.[HIDE_PROP]))
                 && typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(Player);
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('layering sync', e); }
         return ret;
     });
 
@@ -374,7 +375,7 @@ export function installLayeringHide() {
             if (!wceOwnsLayeringHide()
                 && fromMain && Player?.Appearance?.some(a => Array.isArray(a?.Property?.[HIDE_PROP]))
                 && typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(Player);
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('layering sync', e); }
         return ret;
     });
 }

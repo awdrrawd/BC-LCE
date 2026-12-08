@@ -10,6 +10,7 @@ import { getFeature } from '../../core/feature-settings.js';
 import { T } from '../../core/i18n.js';
 import { LOCAL_MARKER } from './local-messages.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const GRACE_MS = 60 * 1000;   // 離開後的寬限：一分鐘內回來就不清（同 WCE）
 const LEAVE_PREFIXES = ['ServerLeave', 'ServerBan', 'ServerKick', 'ServerDisconnect'];
@@ -111,7 +112,7 @@ export function installWhisperTarget() {
                     cancelTimer(msg.Sender);   // 寬限內回來 → 取消清除
                 }
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('whisper target tracking', e); }
         return next(args);
     });
 

@@ -1,6 +1,7 @@
 import { createHook } from '../../core/hooks.js';
 import { getFeature, getBarFeature } from '../../core/feature-settings.js';
 import { SETTING_CHANGED_EVENT, LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 const hook = createHook('performance');
 const CHATLOG = 'TextAreaChatLog';
 
@@ -275,6 +276,6 @@ export function installChatCapacity() {
     startObserver();
 
     window.addEventListener(SETTING_CHANGED_EVENT, e => {
-        try { onCapacitySettingChanged(e.detail?.key); } catch { /* ignore */ }
+        try { onCapacitySettingChanged(e.detail?.key); } catch (error) { reportOnce('chat capacity setting', error); }
     });
 }

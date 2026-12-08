@@ -4,6 +4,7 @@ import { shouldLceHandle } from '../../core/wce-compat.js';
 import { SETTING_CHANGED_EVENT, LOG } from '../../core/constants.js';
 const hook = createHook('performance');
 import { T } from '../../core/i18n.js';
+import { reportOnce } from '../../core/diagnostics.js';
 const CACHE_CLEAR_INTERVAL = 60 * 60 * 1000;
 // ───────────────────────── 繪圖緩存（WCE cacheClearer）─────────────────────────
 
@@ -163,6 +164,6 @@ export function installTexturePerformance() {
     });
 
     window.addEventListener(SETTING_CHANGED_EVENT, e => {
-        try { onTextureSettingChanged(e.detail?.key); } catch { /* ignore */ }
+        try { onTextureSettingChanged(e.detail?.key); } catch (error) { reportOnce('texture setting', error); }
     });
 }

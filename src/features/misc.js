@@ -15,6 +15,7 @@ import { shouldLceHandle } from '../core/wce-compat.js';
 // 與聊天嵌入共用同一份「本次連線已授權來源」名單（WCE 也是共用同一個 map），
 // 在聊天嵌入授權過的來源，這裡就不會再問一次。
 import { getTrustDecision, isTrustedOrigin, requestOriginTrust, sessionCustomOrigins } from './trusted-domains.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 const NEW_ACCOUNT_MS = 30000;              // 建立不到 30 秒就進房 = 異常新（同 WCE）
 const hook = createHook('misc');
@@ -61,7 +62,7 @@ export function installMisc() {
                 if (Object.keys(clean).length === 0) return null;   // 整封只是不必要的整包回傳
                 return next([msgType, clean, ...args.slice(2)]);
             }
-        } catch { /* 守衛本身絕不能讓正常送出中斷 */ }
+        } catch (e) { reportOnce('ServerSend guard', e); }   // 守衛本身絕不能讓正常送出中斷
         return next(args);
     });
 
@@ -103,7 +104,7 @@ export function installMisc() {
             else if (musicOrigin && getTrustDecision(musicOrigin, { persistent: false }) === 'unknown') askOrigin(musicOrigin, 'music');
             return (!ImageURL || isTrustedOrigin(imageOrigin))
                 && (!MusicURL || isTrustedOrigin(musicOrigin, { persistent: false }));
-        } catch { return false; }
+        } catch (e) { reportOnce('room media trust check', e); return false; }
     }
 
     // R134 checks this predicate before loading either room media source.
