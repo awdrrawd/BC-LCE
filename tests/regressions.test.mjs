@@ -1142,3 +1142,46 @@ test('automatic reconnect submits cached credentials synchronously in RelogRun',
     assert.equal(loginCalls, 1);
     assert.deepEqual(passedArgs, ['Alice', 'secret']);
 });
+
+test('automatic reconnect waits at least 10 seconds between login submissions', async () => {
+    let loginCalls = 0;
+    let now = 100000;
+    const serverSocket = { connected: true, on() {}, off() {}, disconnect() {} };
+    const rt = runtime({
+        globals: {
+            Player: { AccountName: 'Alice', MemberNumber: 7 },
+            CurrentScreen: 'Relog',
+            LoginSubmitted: false,
+            ServerSocket: serverSocket,
+            LoginDoLogin: () => { loginCalls++; },
+            Date: { now: () => now },
+        },
+        mocks: {
+            'src/core/feature-settings.js': { getFeature: key => key === 'relogin' },
+            'src/core/wce-compat.js': { shouldLceHandle: () => true },
+            'src/storage/reconnect-credentials.js': {
+                cacheReconnectPassword() { return true; },
+                getReconnectPassword: () => 'secret',
+                warmReconnectPassword: async () => 'secret',
+            },
+            'src/core/i18n.js': { T: key => key },
+        },
+    });
+    const relog = await rt.load('src/features/safety/relogin.js');
+    relog.installRelogin();
+    const run = () => rt.hooks.get('RelogRun')([], args => args);
+    const exitRelog = () => rt.hooks.get('RelogExit')([], args => args);
+
+    run();
+    assert.equal(loginCalls, 1, 'the first reconnect is not delayed');
+
+    exitRelog();                 // 登入成功後離開重連畫面，隨即又斷線
+    now += 9000;
+    run();
+    assert.equal(loginCalls, 1, 'a flapping connection must not log in again within 10 seconds');
+
+    now += 1000;
+    run();
+    assert.equal(loginCalls, 2, 'the next login is allowed once 10 seconds have passed');
+    exitRelog();
+});
