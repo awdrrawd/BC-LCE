@@ -14,13 +14,13 @@
 
 > **與 WCE 資料互通**：刻意沿用 WCE 的 `ExtensionSettings` 鍵與欄位名（衣櫃 `FBCWardrobe`、圖層隱藏 `WCEOverrides` + `item.Property.wceOverrideHide`），裝過 WCE 的存檔可直接讀取。
 >
-> **WCE 共存**：當 WCE 已載入且對應功能開啟時，LCE 會讓出重複的功能，不會同時執行兩份；WCE 關閉該功能時，LCE 才接手。細節與已知限制見 [WCE／LCE 共存檢查](docs/wce-compatibility.md)。
+> **WCE 共存**：當 WCE 已載入且對應功能開啟時，LCE 會讓出重複的功能，不會同時執行兩份；WCE 關閉該功能時，LCE 才接手。細節與已知限制見 [相容性](docs/compatibility.md)。
 >
 > **徽章與 `/versions` 走同一條頻道**：頭頂徽章與版本查詢用的打招呼訊息，與 WCE 同走 `BCEMsg` 這條 Hidden 頻道，額外夾一個 `lce` 標記讓兩邊能區分 LCE 與 WCE。因此 WCE 使用者也查得到 LCE 的人（會以 WCE 徽章呈現）；LCE 之間則正確顯示 LCE 徽章。詳見 [`src/features/social/hello.js`](src/features/social/hello.js) 開頭說明。
 
 ## 功能總覽
 
-設定頁分成十類：
+設定頁分成十一類，另有獨立的信任來源管理面板：
 
 | 類別 | 內容（例） |
 |---|---|
@@ -35,6 +35,8 @@
 | **熱修** | BCX 詛咒檢測隨時可用。LCE 置中視窗提供先備份再修復／直接修復；暫時熱修與 SUB 詛咒頁修復按鈕各自獨立、預設關閉。不需穿戴即可修復儲存資料，使用 BCX 原生備份及匯入；先選修復／僅熱修，再確認備份方式，匯入後驗證完整分類。詳見 [功能說明](docs/bcx-curse-hotfix.md) |
 | **動物** | 耳朵擺動、尾巴搖擺、翅膀拍動（見下） |
 | **容量管理** | `ExtensionSettings` 的容量檢視、備份與刪除 |
+
+信任來源（圖片／音樂等第三方內容）的永久允許清單在設定頁首頁的「信任來源管理」面板維護。
 
 自動重連與 ChatLog 保護的設計與時序見 [`docs/automatic-reconnect.md`](docs/automatic-reconnect.md)。
 
@@ -103,23 +105,17 @@ BC R132 起的原生衣櫃已內建角色預覽與覆蓋確認，LCE 不再另�
 
 ## 文件
 
-- [LCE 架構與擴充指南](docs/architecture.md) 與 [互動式功能分支圖](https://awdrrawd.github.io/BC-LCE/lce-architecture.html)（GitHub Pages 線上版；原始檔 [`docs/lce-architecture.html`](docs/lce-architecture.html)）
-- [ExtensionSettings 與 AccountUpdate 處理說明](docs/extension-settings-account-update.md)
+- [架構與維護指南](docs/architecture.md)：資料夾配置、模組邊界、資料庫格式、錯誤處理準則與測試策略；另有 [互動式功能分支圖](https://awdrrawd.github.io/BC-LCE/lce-architecture.html)（GitHub Pages 線上版；原始檔 [`docs/lce-architecture.html`](docs/lce-architecture.html)）
+- [自動檢查與建置](docs/automation.md)：CI、素材與 Source ZIP、共用 i18n 引擎同步
+- [安全說明](docs/security-notes.md)
+- [相容性](docs/compatibility.md)：WCE 共存、Responsive／HSC 表情分工、BC 版本與 `npm run check:bc` 掛鉤檢查
 - [自動重連與 ChatLog 保護](docs/automatic-reconnect.md)
-- [共用個資資料庫](docs/profile-database.md)
-- [直式版面 API](docs/vertical-api.md)
-- [動物動畫文字觸發詞（七種語言）](docs/animal-trigger-words.md)
-- [WCE／LCE 共存檢查](docs/wce-compatibility.md)
-- [R132Beta3 相容性修補](docs/r132-compatibility.md)（歷史紀錄）
-- [自動檢查（CI）](docs/automation.md)
-- [安全說明](docs/security-notes.md)（含 `npm run check:bc` 的 BC 掛鉤相容檢查）
-- [個資分享（WPS）協定與限制](docs/profile-share.md)
-- [聊天按鈕與測試整理](docs/chat-buttons-test-audit.md)
-- [檔案搬移對照](docs/file-moves.json)（舊路徑 → 新路徑，供對照審查紀錄）
-- [Responsive／LCE 表情與口型分工](docs/responsive-ownership-review.md)
 - [BCX 詛咒修復與備份](docs/bcx-curse-hotfix.md)
+- [動物動畫文字觸發詞（七種語言）](docs/animal-trigger-words.md)
+- [個資資料庫與分享（WPS）](docs/profile-data.md)
+- [ExtensionSettings 與 AccountUpdate 處理說明](docs/extension-settings-account-update.md)
+- [直式版面 API](docs/vertical-api.md)
 - [未完工作與驗收](docs/unfinished-work.md)
-- 審查紀錄：[2026-09-05 程式結構審查](docs/code-review-2026-09-05.md)、[2026-10-06 程式健檢](docs/code-audit-2026-10-06.md)（記錄當時的狀況，不代表現況）
 
 ## 專案結構
 
@@ -136,7 +132,8 @@ src/
   features/          各功能模組，各自提供 installXxx()：
                      chat / social / messenger / theme / expressions / wardrobe /
                      safety / performance / vertical / animal（動物動畫：播放、姿勢邏輯、七語言觸發詞、設定頁預覽）/
-                     echo-mouth-pull / petsuit-render / region-switch / hotfix（BCX 詛咒熱修）/ misc …
+                     hotfix（BCX 詛咒熱修）/ echo-mouth-pull / petsuit-render / region-switch /
+                     trusted-domains / chat-qol / behaviors / misc …
   game/              對 BC 函式的薄封裝（聊天動作、房間搜尋與導覽、語言）
   loginpage/         橫式登入頁（背景、帳號輪播、設定浮層、BC 原生隱藏 + FUSAM 透傳）
   settings/          遊戲內設定頁（容量管理、色彩選擇器、信任來源管理）
@@ -146,8 +143,8 @@ src/
 
 Translation/         七語 JSON 字表（TW / CN / EN / DE / FR / RU / UA）
 tests/               Node VM modules 測試
-scripts/             素材驗證、bundle 大小報告與 BC 掛鉤相容檢查（check-bc-compat.mjs）
-docs/                設計說明與維護紀錄；互動式架構圖 lce-architecture.html 建置時一併輸出到 dist/，由 Pages 發布
+scripts/             素材驗證、bundle 大小報告、共用 i18n 同步與 BC 掛鉤相容檢查（check-bc-compat.mjs）
+docs/                設計與維護文件；互動式架構圖 lce-architecture.html 建置時一併輸出到 dist/，由 Pages 發布
 .github/             CI 工作流程（測試與建置、Pages 部署、BC 相容性週檢、安全檢查）與 Dependabot
 loader.user.js       正式版載入器（建置時由 vite.config.js 輸出到 dist/，經 GitHub Pages 提供；讀自動生成的 assets/main.js）
 loader.local.user.js 本地開發載入器（讀 http://localhost:5174/assets/main.js）
@@ -209,10 +206,16 @@ LCE.debugRelogSnapshot()            // 重連快照診斷
 LCE.WCECompatibility                // WCE 共存判斷（isLoaded / isFeatureEnabled / shouldLceHandle）
 LCE.isExpressionEngineStarted() / getFaceComponents()  // 表情引擎是否啟動／各部位是否在引擎管轄內
 
+// 主題染色白名單：登記「不要被染色」的圖示（data／blob／路徑，完整字串比對）
+LCE.registerNoColorizeImage(...)
+
+// BCX 詛咒修復：check() 唯讀檢測、fix() 開啟修復視窗、accommodated() 目前暫時遷就的部位
+LCE.bcxCurseHotfix
+
 // 維護與其他（供其他插件或 console 使用，不保證穩定）
 LCE.refreshI18n()                   // 重新套用語言
 LCE.reloadSettings() / refreshAccounts() / captureProfile() / teardownLoginUI()  // 登入頁相關
-LCE.profileDatabase                 // 共用個資資料庫的名稱與版本（見 docs/profile-database.md）
+LCE.profileDatabase                 // 共用個資資料庫的名稱與版本（見 docs/profile-data.md）
 LCE.TrustedImageOrigins.normalize(urlOrOrigin)  // 正規化為 https://example.com
 ```
 
@@ -231,7 +234,7 @@ LCE.TrustedImageOrigins.normalize(urlOrOrigin)  // 正規化為 https://example.
    npm test
    ```
 
-   需要與 Bondage Club 原始碼比對掛鉤時，另可執行 `npm run check:bc -- --bc-dir <BC 原始碼資料夾>`，說明見 [安全說明](docs/security-notes.md)。
+   需要與 Bondage Club 原始碼比對掛鉤時，另可執行 `npm run check:bc -- --bc-dir <BC 原始碼資料夾>`，說明見 [相容性](docs/compatibility.md)。
 
 3. 啟動本地開發伺服器（會 build 一次並開始 watch + preview）：
    ```
@@ -254,7 +257,7 @@ npm run build
 
 - **Pull request**：`LCE checks` 會執行 `npm test`、`npm run build`，並與 PR 的 base 分支比較 bundle 大小，不部署。
 - **合併到 `main`**：`Deploy GitHub Pages` 會執行測試與建置，再把 `dist/` 部署到 GitHub Pages（Pages 來源需設為 GitHub Actions）。`dist/` 內除了 `loader.user.js` 與 `assets/`，也包含互動式架構圖：https://awdrrawd.github.io/BC-LCE/lce-architecture.html
-- **每週排程**：`BC compatibility` 比對 BC 程式碼鏡像與掛鉤基準，有差異時開 issue；`Security checks` 執行 `npm audit` 與 CodeQL（PR 另有 dependency review）；Dependabot 更新相依套件。這些都不會擋 PR 或部署。細節見 [自動檢查（CI）](docs/automation.md)。
+- **每週排程**：`BC compatibility` 比對 BC 程式碼鏡像與掛鉤基準，有差異時開 issue；`Security checks` 執行 `npm audit` 與 CodeQL（PR 另有 dependency review）；Dependabot 更新相依套件。這些都不會擋 PR 或部署。細節見 [自動檢查與建置](docs/automation.md)。
 
 `loader.user.js` 直接從 Pages 載入 `assets/main.js`。loader 採獨立版本，只有載入機制變更時才手動更新；build / dev 不會跟隨 `package.json` 改寫 loader 的 `@version`。
 

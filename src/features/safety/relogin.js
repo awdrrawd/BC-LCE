@@ -195,9 +195,12 @@ function scheduleChatLogRestore() {
 // 症狀：連線不穩時 socket.io 會反覆 connect/disconnect，而我們的 'connect' 監聽每次都把 breakCircuit
 // 重置，於是 RelogRun 立刻又送一次 LoginDoLogin。登入請求擠成一團 → 反而更容易踩到伺服器的限流
 // （ErrorRateLimited），最後 breakCircuit 卡住、使用者只好自己重打密碼。
-// 對策：兩次「真正送出登入」之間至少間隔 backoff；失敗就把間隔加倍（指數退避），成功則歸零。
-// 這樣 socket 一直閃，登入嘗試也不會比 backoff 更密。
-const RELOG_MIN_INTERVAL = 5000;    // 最短重試間隔
+// 對策：兩次「真正送出登入」之間至少間隔 backoff（最短 10 秒）；等待登入結果逾時（約 60 秒）就把間隔加倍，
+// 成功則歸零。第一次重連（lastAttempt = 0）不等待；是否能登入仍取決於 ServerSocket.connected，
+// 伺服器還沒回來時不會送出登入，也沒有「放棄」的期限。
+// 注意：逾時本身（約 60 秒）已經不小於退避上限，所以失敗後的實際間隔以逾時為準；
+// 退避值真正限制的是「登入很快成功、隨即又斷線」這種閃斷情境。
+const RELOG_MIN_INTERVAL = 10000;   // 最短重試間隔
 const RELOG_MAX_INTERVAL = 60000;   // 退避上限
 let lastAttempt = 0;
 let backoff = RELOG_MIN_INTERVAL;

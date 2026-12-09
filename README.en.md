@@ -14,13 +14,13 @@ The loader only fetches the latest `assets/main.js` from GitHub Pages, so updati
 
 > **Data compatible with WCE.** LCE deliberately reuses WCE's `ExtensionSettings` keys and field names (wardrobe `FBCWardrobe`, layer hiding `WCEOverrides` + `item.Property.wceOverrideHide`), so saves from accounts that used WCE can be read directly.
 >
-> **Coexistence with WCE.** When WCE is loaded and the matching feature is enabled, LCE steps aside instead of running a duplicate. LCE takes over only when WCE has that feature turned off. See [WCE / LCE coexistence check](docs/wce-compatibility.md) for details and known limits (the document is written in Traditional Chinese).
+> **Coexistence with WCE.** When WCE is loaded and the matching feature is enabled, LCE steps aside instead of running a duplicate. LCE takes over only when WCE has that feature turned off. See [Compatibility](docs/compatibility.md) for details and known limits (the document is written in Traditional Chinese).
 >
 > **Badges and `/versions` share one channel.** The greeting message used for overhead badges and version queries goes over the same hidden `BCEMsg` channel as WCE, with an extra `lce` marker so each side can tell LCE and WCE apart. WCE users can therefore see LCE users (shown with a WCE badge), while LCE users see each other with the proper LCE badge. See the header comment of [`src/features/social/hello.js`](src/features/social/hello.js).
 
 ## Features at a glance
 
-The settings page has ten categories:
+The settings page has eleven categories, plus a separate trusted-origin manager panel:
 
 | Category | Contents (examples) |
 |---|---|
@@ -105,23 +105,17 @@ The language follows BC's language setting (`TranslationLanguage`) and supports 
 
 Most documents are written in Traditional Chinese.
 
-- [LCE architecture and extension guide](docs/architecture.md) and the [interactive feature map](https://awdrrawd.github.io/BC-LCE/lce-architecture.html) (live on GitHub Pages; source: [`docs/lce-architecture.html`](docs/lce-architecture.html))
-- [ExtensionSettings and AccountUpdate handling](docs/extension-settings-account-update.md)
+- [Architecture and maintenance guide](docs/architecture.md): folder layout, module boundaries, database formats, error-handling rules and test strategy; plus the [interactive feature map](https://awdrrawd.github.io/BC-LCE/lce-architecture.html) (live on GitHub Pages; source: [`docs/lce-architecture.html`](docs/lce-architecture.html))
+- [Automated checks and build](docs/automation.md): CI, assets and Source ZIP, shared i18n engine sync
+- [Security notes](docs/security-notes.md)
+- [Compatibility](docs/compatibility.md): WCE coexistence, Responsive / HSC expression ownership, BC versions and the `npm run check:bc` hook check
 - [Automatic reconnect and ChatLog protection](docs/automatic-reconnect.md)
-- [Shared profile database](docs/profile-database.md)
-- [Vertical layout API](docs/vertical-api.md) (English)
-- [Animal animation trigger words (7 languages)](docs/animal-trigger-words.md)
-- [WCE / LCE coexistence check](docs/wce-compatibility.md)
-- [R132Beta3 compatibility fixes](docs/r132-compatibility.md) (historical record)
-- [Automated checks (CI)](docs/automation.md)
-- [Security notes](docs/security-notes.md) (including the `npm run check:bc` BC hook compatibility check)
-- [Profile sharing (WPS) protocol and limits](docs/profile-share.md)
-- [Chat buttons and test cleanup](docs/chat-buttons-test-audit.md)
-- [File move map](docs/file-moves.json) (old path → new path, for reading the review records)
-- [Responsive / LCE expression and mouth-shape ownership](docs/responsive-ownership-review.md)
 - [BCX curse repair and backups](docs/bcx-curse-hotfix.md)
+- [Animal animation trigger words (7 languages)](docs/animal-trigger-words.md)
+- [Profile database and sharing (WPS)](docs/profile-data.md)
+- [ExtensionSettings and AccountUpdate handling](docs/extension-settings-account-update.md)
+- [Vertical layout API](docs/vertical-api.md) (English)
 - [Unfinished work and acceptance](docs/unfinished-work.md)
-- Review records: [2026-09-05 code structure review](docs/code-review-2026-09-05.md) and [2026-10-06 code audit](docs/code-audit-2026-10-06.md) (they record the state at the time and do not describe the current state)
 
 ## Project structure
 
@@ -141,7 +135,8 @@ src/
                      chat / social / messenger / theme / expressions / wardrobe /
                      safety / performance / vertical / animal (animation playback, pose logic,
                      7-language triggers, settings preview) /
-                     echo-mouth-pull / petsuit-render / region-switch / hotfix (BCX curse hotfix) / misc …
+                     hotfix (BCX curse hotfix) / echo-mouth-pull / petsuit-render / region-switch /
+                     trusted-domains / chat-qol / behaviors / misc …
   game/              Thin wrappers around BC functions (chat actions, room search and
                      navigation, language)
   loginpage/         Horizontal login page (background, account carousel, settings overlay,
@@ -155,8 +150,8 @@ src/
 
 Translation/         Seven-language JSON string tables (TW / CN / EN / DE / FR / RU / UA)
 tests/               Node VM modules tests
-scripts/             Asset verification, bundle-size report and BC hook compatibility check (check-bc-compat.mjs)
-docs/                Design notes and maintenance records; the interactive map lce-architecture.html is emitted into dist/ at build time and published by Pages
+scripts/             Asset verification, bundle-size report, shared i18n sync and BC hook compatibility check (check-bc-compat.mjs)
+docs/                Design and maintenance documents; the interactive map lce-architecture.html is emitted into dist/ at build time and published by Pages
 .github/             CI workflows (test and build, Pages deploy, weekly BC compatibility check, security checks) and Dependabot
 loader.user.js       Production loader (emitted into dist/ by vite.config.js at build time and served by GitHub Pages; loads the generated assets/main.js)
 loader.local.user.js Local development loader (loads http://localhost:5174/assets/main.js)
@@ -219,10 +214,18 @@ LCE.debugRelogSnapshot()            // reconnect snapshot diagnostics
 LCE.WCECompatibility                // WCE coexistence checks (isLoaded / isFeatureEnabled / shouldLceHandle)
 LCE.isExpressionEngineStarted() / getFaceComponents()  // whether the expression engine runs / which face parts it manages
 
+// Theme colouring allow-list: register an icon that must not be recoloured
+// (data / blob / path, matched as a whole string)
+LCE.registerNoColorizeImage(...)
+
+// BCX curse repair: check() read-only scan, fix() opens the repair dialog,
+// accommodated() parts currently handled by the temporary hotfix
+LCE.bcxCurseHotfix
+
 // Maintenance and other helpers (for other plugins or the console; not guaranteed stable)
 LCE.refreshI18n()                   // re-apply the language
 LCE.reloadSettings() / refreshAccounts() / captureProfile() / teardownLoginUI()  // login-page related
-LCE.profileDatabase                 // name and version of the shared profile database (see docs/profile-database.md)
+LCE.profileDatabase                 // name and version of the shared profile database (see docs/profile-data.md)
 LCE.TrustedImageOrigins.normalize(urlOrOrigin)  // normalises to https://example.com
 ```
 
@@ -241,7 +244,7 @@ Requires Node.js 22.12 or newer (CI uses Node 24).
    npm test
    ```
 
-   To compare the hooks against the Bondage Club source, you can also run `npm run check:bc -- --bc-dir <BC source folder>`; see [Security notes](docs/security-notes.md).
+   To compare the hooks against the Bondage Club source, you can also run `npm run check:bc -- --bc-dir <BC source folder>`; see [Compatibility](docs/compatibility.md).
 
 3. Start the local development server (builds once, then watches and previews):
    ```
@@ -264,7 +267,7 @@ Build output (`dist/`) is **not committed to Git**, to avoid conflicts when bran
 
 - **Pull requests:** `LCE checks` runs `npm test` and `npm run build` and compares the bundle size with the PR's base branch. It does not deploy.
 - **Merging into `main`:** `Deploy GitHub Pages` runs the tests and the build, then deploys `dist/` to GitHub Pages (the Pages source must be set to GitHub Actions). Besides `loader.user.js` and `assets/`, `dist/` contains the interactive architecture map: https://awdrrawd.github.io/BC-LCE/lce-architecture.html
-- **Weekly schedule:** `BC compatibility` compares the BC code mirror with the hook baseline and opens an issue on differences; `Security checks` runs `npm audit` and CodeQL (plus dependency review on PRs); Dependabot updates dependencies. None of these block PRs or deployment. See [Automated checks (CI)](docs/automation.md).
+- **Weekly schedule:** `BC compatibility` compares the BC code mirror with the hook baseline and opens an issue on differences; `Security checks` runs `npm audit` and CodeQL (plus dependency review on PRs); Dependabot updates dependencies. None of these block PRs or deployment. See [Automated checks and build](docs/automation.md).
 
 `loader.user.js` loads `assets/main.js` straight from Pages. The loader is versioned independently and updated by hand only when the loading mechanism changes; build / dev never rewrite the loader's `@version` from `package.json`.
 

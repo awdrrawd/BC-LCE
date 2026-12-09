@@ -4,15 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as acorn from 'acorn';
 
-// 防止 docs/try-catch-audit-2026-12-08.md 整理過的問題回來：
+// 防止錯誤處理準則（docs/architecture.md「錯誤處理與診斷」）整理過的問題回來：
 //   1. 空的 catch 必須用註解說明「為什麼失敗是可以接受的」。
 //   2. 包住 5 個以上敘述的 catch，必須使用錯誤物件、記錄或重新拋出 —— 範圍這麼廣，
 //      就不能再假設「失敗一定是預期的那一種」。
 //   3. 空的 `.catch(() => {})` 只允許清單內的位置（每一項都寫明原因）。
-//
-// src/core/i18n-engine.js 由 scripts/sync-i18n.mjs 以 sha256 鎖定、來自上游，不在本倉庫修改，
-// 對它的待辦記在審計文件，所以這裡跳過。
 
+// src/core/i18n-engine.js 來自上游並由 scripts/sync-i18n.mjs 以 sha256 鎖定，不在本倉庫修改；
+// 它的 URL 解析 catch（isTrustedScriptUrl）屬合理的探測，所以略過。
 const SKIP = new Set(['src/core/i18n-engine.js']);
 const BROAD_TRY_STATEMENTS = 5;
 const EMPTY_PROMISE_CATCH_ALLOWED = {

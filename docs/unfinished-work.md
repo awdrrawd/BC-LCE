@@ -1,58 +1,56 @@
 # 未完工作與驗收
 
-更新：2026-10-06（PR12 合併後維護檢查；歷史日期僅保留作為追蹤脈絡）。2026-10-27 文件核對只更新了測試數量與過時的路徑／建置描述，各待辦的完成狀態沒有重新驗收。這份清單是目前待辦；code-review-2026-09-05.md 包含歷次修改前的問題，不應全部當成未修問題。
+最後整理：2026-12-09（文件整併，各項的完成狀態沒有重新驗收，僅更正已能用程式碼確認的部分）。這份是**目前待辦的唯一來源**：完成的項目直接刪除，不留下已勾選的歷史。模擬 DOM／BC／IndexedDB 的 Node VM 測試不能代替瀏覽器與伺服器驗收，下列實測項目不以模擬測試冒充完成。
 
-## 提交前：使用者實測
+## 一、發版前實測
 
-- [ ] BCX 詛咒修復：下載的壓縮備份貼入 BCX 原生匯入欄可讀取；自身／SUB 未穿戴修復、僅熱修、權限不足與取消流程（詳見 [功能說明](bcx-curse-hotfix.md)）。
+- [ ] **BCX 詛咒修復**：下載的壓縮備份貼入 BCX 原生匯入欄可讀取；自身／SUB 未穿戴修復、僅熱修、權限不足與取消流程；R134 + BCX 與其他熱修並存（詳見 [功能說明](bcx-curse-hotfix.md)）。
+- [ ] **主題**：擴充圖示是否正常染色；簡易／進階配色、主題關閉再開啟、字型獨立開關。
+- [ ] **LCE 偏好設定**：懸停只亮底色、文字維持原色；滑桿、顏色、主題快照更新後重新登入仍保存。
+- [ ] **IM**：歷史還原、連續收發、未讀提示、重連（資料庫為 `lce-im` V1、store `history`，不升版或搬移）。
+- [ ] **登入**：帳號輪播、桌布快速切換、長時間停留登入頁再登入。
+- [ ] **直式**：橫直切換、搜尋區域、加入房間、滑動翻頁、翻頁中刷新／離開、卸載後不殘留介面。
+- [ ] **動物動畫文字觸發**：`*wiggle` 與 `*wiggle*` 都能觸發、結尾語氣符號（`~`、`!`）、三個部位都關閉時沒有計時器。
+- [ ] **動物動畫逐格送出**：連續觸發、最短延遲（100 毫秒）與多部位同時播放，確認不會被伺服器限流或斷線；若有問題再調高送出端的最短延遲。
+- [ ] **表情**：手動表情、活動表情、單眼、慾望階段與多姿勢衝突；HSC 作用期間不搶臉、不在催眠結束後補播或誤還原。
+- [ ] **自動重連**：斷線重連後聊天訊息補回且不重複；被限流（`ErrorRateLimited`）後自動恢復；異地登入時停止；閃斷時登入間隔不低於 10 秒（見 [自動重連](automatic-reconnect.md)）。
+- [ ] **衣櫃（R132+ 原生衣櫃）**：本人／他人衣櫃、返回更衣室、預覽、取消、搜尋、排序、兩種顯示模式與身體部位保留；第 25–96 格讀寫、WCE 既有資料、WCE 先／後載入、覆蓋與重新登入；掙扎時變更其他玩家物品、停止掙扎與計時表情；`layering-hide.js` 的兩個文字目標與 `wceOverrideHide` 與 WCE 實測。
+- [ ] **與 WCE／Responsive／PCM 並存及缺席**：沒有重複 hooks、重複提示或插件互相覆寫。WCE 部分的項目（細節見 [相容性](compatibility.md)）：
+  - 快取設定四種組合（僅 LCE、僅 WCE、兩者開、兩者關），兩者開時只保留 WCE 按鈕；等待自動清理期間、私聊目標離開後計時完成前改 WCE 開關。
+  - WCE 上線通知開／離線通知關時，LCE 離線通知仍工作，好友查詢只由一方送出。
+  - LCE Uwall 關、WCE 開，玩家同步後共享旗標不得變 false。
+  - 兩種載入順序、重連、各自設定頁即時啟停，檢查通知、CSS 與 hooks 是否重複。
+  - WCE 引擎中途關閉後 LCE 接手的臉部／姿勢基準，以及共用旗標對第三方模組的影響。
+  - 對照目前 WCE 版本重新比對（上次基準為 6.3.19）。
+- [ ] **個資分享**：伺服器端對 Hidden 訊息長度的實際上限；舊版 WPS 外掛接收較大分塊時的行為（見 [個資資料庫與分享](profile-data.md)）。
 
-- [ ] 主題：原先失效的擴充圖示是否恢復染色；簡易／進階配色、主題關閉再開啟、字型獨立開關。
-- [ ] LCE 偏好設定：懸停只亮底色，文字維持原色；滑桿、顏色、主題快照更新後重新登入仍保存。
-- [ ] IM：歷史還原、連續收發、未讀提示、重連；資料庫仍為 `lce-im` V1，store 為 `history`，不升版或搬移資料。
-- [ ] 登入：帳號輪播、桌布快速切換、長時間停留登入頁再登入。
-- [ ] 直式：橫直切換、搜尋區域、加入房間、滑動翻頁、翻頁中刷新／離開、卸載後不殘留介面。
-- [ ] 動物動畫文字觸發（PR26）：實測 `*wiggle` 與 `*wiggle*` 都能觸發、結尾語氣符號（`~`、`!`）、三個部位都關閉時沒有計時器。
-- [ ] 動物動畫：本人逐格送物件更新，實測連續觸發、最短延遲（100 毫秒）與多部位同時播放，確認不會被伺服器限流或斷線；若有問題再調高送出端的最短延遲。
-- [ ] 表情：手動表情、活動表情、單眼、慾望階段與多姿勢衝突。`features/expressions/data.js`（原 `expressions-data.js`）未修改；時間計算與姿勢仲裁有調整。
-- [ ] 與 WCE／Responsive／PCM 並存及缺席時的行為；確認沒有重複 hooks、重複提示或插件互相覆寫。
-- [ ] 使用者確認無阻擋問題後，再做一次 commit。尚未提交或部署。
+## 二、錯誤與狀態處理
 
-## 錯誤流程的後續驗證
+- [ ] **IM 整合故障注入**：開庫延遲／失敗期間仍接收事件，讀取失敗後連續訊息保留，再次開窗成功還原後按順序合併。既有測試涵蓋讀取失敗禁止保存及正常延遲收訊，完整失敗後重試鏈仍需補驗證。
+- [ ] **IM 寫入失敗**：目前記錄警告並回傳 `false`，控制器沒有使用者可見的未保存狀態；評估提示與重試策略。
+- [ ] **設定失敗提示**：API／action 可收到 `false`，但一般控制項尚未一致呈現「已套用、未保存」與重試入口。不得把記憶體更新說成已遠端保存。
+- [ ] **設定損毀提示**：損毀資料已會先備份再回到預設值（`lce.settings.corrupt.*`），但設定頁沒有提示使用者。
+- [ ] **帳號儲存失敗提示**：使用者按下儲存帳號走 `addOrUpdateAccount`（localStorage），失敗時只有主控台可見的 unhandled rejection，畫面沒有提示。`trusted-domains.js` 的確認詢問失敗同樣會成為主控台可見的 unhandled rejection（兩個呼叫端沒接）。
+- [ ] **`bcxRule()` fail-closed**：查詢拋錯時已改為視為規則生效，仍需與 BCX 實際行為對照確認。
+- [ ] **Hook 安裝**：已有失敗快照與警告，上層尚未統一顯示部分安裝失敗或安排重試。不要因可選 hook 不存在而中止所有功能。
+- [ ] **聊天原地更新**：已測文字替換；另驗證其他插件只改連結屬性、重建相同文字 DOM，以及重連快照後的互動，避免自身 DOM 修改造成重入。
+- [ ] **帳號切換**：IM 歷史的還原與保存已會重新檢查帳號鍵；待處理事件與畫面狀態仍未完整按帳號生命週期隔離。確認是否支援不重載頁面的切換，再決定清理／重建流程。
 
-2026-10-27 記錄為 229 項 Node VM 測試通過；目前項目數以 `npm test` 執行結果為準；Source ZIP 由於沒有 `.git`，建置時會略過 pinned assets 同步；Git clone／CI 仍應完整執行 `npm run build`，但模擬 DOM／BC／IndexedDB 不能代替瀏覽器與伺服器驗收。
+## 三、安全
 
-- [ ] IM 整合故障注入：開庫延遲／失敗期間仍接收事件，讀取失敗後連續訊息保留，再次開窗成功還原後按順序合併。既有測試涵蓋讀取失敗禁止保存及正常延遲收訊，完整失敗後重試鏈仍需補驗證。
-- [ ] IM 寫入失敗：目前記錄警告並回傳 false，控制器未提供使用者可見的未保存狀態；評估提示與重試策略，避免只留 console。
-- [ ] 設定失敗提示：目前 API／action 可收到 false，但一般控制項尚未一致呈現「已套用、未保存」與重試入口。不得把記憶體更新說成已遠端保存。
-- [ ] Hook 安裝：已有失敗快照與警告；上層尚未統一顯示部分安裝失敗或安排重試。不要因可選 hook 不存在而中止所有功能。
-- [ ] 聊天原地更新：已測文字替換；另驗證其他插件只改連結屬性、重建相同文字 DOM，以及重連快照後的互動。避免自身 DOM 修改造成重入。
-- [ ] 帳號切換：IM history Promise、待處理事件及畫面狀態目前未完整按帳號生命週期隔離；確認是否支援不重載頁面的切換，再決定清理／重建流程。
+- [ ] 信息凍結插件改釘 jsDelivr commit hash 並加 SRI（需要實際 commit 與 hash，無法離線產生；細節見 [安全說明](security-notes.md)）。
 
-## 暫緩，非本輪測試前必改
+## 四、整理性重構（不急迫，不影響功能）
 
-- [x] JS chunk 內容 hash 與部署舊資產保留策略：目前 `main.js` 維持固定入口（loader 以 `?v=` 取新），`app` chunk 與圖片／影片輸出都採 content hash（見 `vite.config.js`）；部署時舊 chunk 需保留一段時間，讓仍快取舊 `main.js` 的分頁可以載入。
-- [x] vendored SDK 的來源與同步方式：架構／自動化文件已記錄，後續只在來源版本更新時同步。
-- [x] loader 單一來源：已移除 `public/`，正式版 loader 只保留根目錄的 `loader.user.js`，由 `vite.config.js` 的 `emit-loader` 在建置時輸出到 `dist/`；本機版 `loader.local.user.js` 與 `login-preview.html` 不再部署。
-- [ ] 【不急迫】結構盤點（2026-10-10）後尚未處理的建議，皆為整理性質、不影響功能：
-  - `features/chat-qol.js` 名稱與內容不符：實際是寵物服動畫同步與表情 QoL（匯出 `onPetsuitMessage`、`togglePetsuitAnimation` 等），且 `petsuit-render.js` 只被它使用。建議合併成 `features/petsuit/`，並重新命名。
-  - `features/trusted-domains.js` 是被 `app.js`、`misc.js`、`chat/chat-augments.js`、`settings/trusted-domain-manager.js` 共用的服務，建議與其管理介面規劃在一起（`features/trusted-domains/`）。
-  - `core/` 仍反向依賴外層：`settings-schema.js` → `settings/theme-actions.js`、`game/setting-effects.js`、`features/animal/actions.js`；`settings-values.js` → `game/language.js`；`state.js` → `loginpage/state.js`；`theme-api.js` → `features/theme/`。根本做法是讓各功能自己提供 schema 片段再由 core 組合，工程較大，另案處理。
-  - `ui/chat/markup.js` 只有 `features/chat/index.js` 使用，`ui/transition.js` 只有 `features/vertical/chatsearch.js` 使用；目前保留在 `ui/` 當共用層，若之後仍無第二個使用者再搬回各功能。
-  - `echo-mouth-pull.js`、`behaviors.js`、`misc.js`、`region-switch.js` 仍是 `features/` 根目錄的獨立檔案，數量不多，暫不另立資料夾。
-- [x] `src/core/i18n-engine.js` 的 `loadScript()` 已限制只能載入 `awdrrawd.github.io` 與 jsDelivr 的自家路徑（見 `docs/security-notes.md`、`tests/security-patches.test.mjs`）。
-- [ ] 信息凍結插件改釘 jsDelivr commit hash 並加 SRI（需要實際 commit 與 hash，無法離線產生）。
-- [ ] 僅在實測或事件流程分析證明有責任混雜時，才整理其他大模組；不以行數或檔案數作為目標。
+- [ ] `features/chat-qol.js` 名稱與內容不符：實際是寵物服動畫同步與表情 QoL（匯出 `onPetsuitMessage`、`togglePetsuitAnimation` 等），且 `petsuit-render.js` 只被它使用。建議合併成 `features/petsuit/` 並重新命名。
+- [ ] `features/trusted-domains.js` 被 `app.js`、`misc.js`、`chat/chat-augments.js`、`settings/trusted-domain-manager.js` 共用，建議與其管理介面規劃在一起（`features/trusted-domains/`）。
+- [ ] `core/` 反向依賴外層（見 [架構](architecture.md)）：根本做法是讓各功能自己提供 schema 片段再由 core 組合，工程較大，另案處理。
+- [ ] `ui/chat/markup.js` 只有 `features/chat/index.js` 使用、`ui/transition.js` 只有 `features/vertical/chatsearch.js` 使用；若之後仍無第二個使用者再搬回各功能。
+- [ ] 其他大模組僅在實測或事件流程分析證明有責任混雜時才整理，不以行數或檔案數為目標。
 
-## 已收斂的範圍
+## 五、其他專案與自動化
 
-設定 UI／API 共用更新入口；通知不再依賴指令模組；動作訊息、JSON 解析及 hook 包裝集中。表情計算合併至 `calculations.js`，設定觸發的遊戲操作集中至 `setting-effects.js`，IM 單則呈現回到控制模組。架構圖以現行責任為準。
-
-
-## 2026-10-06 本輪已處理
-
-- [x] PR12 合併後重新跑完整 Node VM suite：92/92 通過。
-- [x] 聊天容量 prune 邊界：只移除 `.ChatMessage`，保留其他插件 DOM 節點。
-- [x] 清理未使用的 `src/core/storage.js` 兼容轉匯出。
-- [x] Source ZIP 的 `verify-assets` 不再因缺少 `.git` 直接中止。
-
-仍需實際 BC／多插件共存驗證的項目，不在本輪以模擬測試冒充完成。
+- [ ] **Responsive 端的表情覆蓋與還原問題**由 BC-Responsive 倉庫追蹤（摘要見 [相容性](compatibility.md)）；LCE 單獨使用（未載入 WCE／Responsive）仍沒有互動表情的玩家回報，根因尚未確認，須獨立追蹤。
+- [ ] 衣櫃可能載入其他插件寫出的舊未命名圖層鍵，尚未實作跨插件服裝資料遷移；不因此自動改寫所有服裝。
+- [ ] 瀏覽器截圖回歸尚未加入（見 [自動檢查與建置](automation.md)）。
+- [ ] 確認 `Test and build` 已加入 `main` 的 required status checks。
