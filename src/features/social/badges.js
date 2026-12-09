@@ -34,7 +34,7 @@ export function installBadges() {
             // 統一由 LCE 上色，避免本地 WCE 畫出重複或青色的徽章。
             const hasFbc = !!C?.FBC;
             let stashedFBC;
-            if (hasFbc) { stashedFBC = C.FBC; try { delete C.FBC; } catch { /* ignore */ } }
+            if (hasFbc) { stashedFBC = C.FBC; try { delete C.FBC; } catch (e) { reportOnce('badge FBC stash', e); } }
             let ret;
             try { ret = next(args); }
             finally { if (hasFbc) C.FBC = stashedFBC; }

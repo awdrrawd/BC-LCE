@@ -20,3 +20,13 @@ test('note reads coalesce, respect WCE ownership and cannot undo a saved note', 
     resolve({note: ''}); await takeover;
     assert.equal(a.FBCNoteExists, false);
 });
+
+test('a failing note read is reported (not swallowed) while the last known flag is kept', async () => {
+    const boom = new Error('idb gone');
+    const reported = [];
+    const c = {MemberNumber: 5, FBCNoteExists: true};
+    const state = createNoteState({characters: () => [c], ownsState: () => true, read: async () => { throw boom; }, report: e => reported.push(e)});
+    await state.refresh(c);
+    assert.deepEqual(reported, [boom]);
+    assert.equal(c.FBCNoteExists, true);
+});

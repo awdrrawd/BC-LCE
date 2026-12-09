@@ -74,3 +74,42 @@
 ### 確認為合理，不需處理
 
 `game/language.js`、`game/room-search.js`、`features/trusted-domains.js` 的 URL 解析、`core/util.js` 的 `deepCopy`／`byteSize`、`core/hsc-compat.js`、`core/wce-compat.js`、`features/animal/actions.js` 的 `safeClone`／簽章、`features/hotfix/bcx-curse-core.js:68`（刻意暫時靜音 console）、`theme/*` 的字型與顏色探測、`storage-manager.js` 的 `displayValue`，以及 `catch (e) { console.warn(...) }` 這類已經記錄的區塊。
+
+## 待辦處理結果（分支 `fix/narrow-catch-diagnostics`）
+
+| # | 項目 | 結果 |
+| ---: | --- | --- |
+| 1 | `settings-root.js`／`feature-settings.js` 損毀後被覆寫 | **已處理。** 新增 `core/corrupt-backup.js`：讀不回來（JSON／壓縮損毀、形狀不對）時先把原字串備份到 `lce.settings.corrupt.<來源>.<時間>`（每個來源保留 3 份、相同內容不重複），再回到預設值並回報。每帳號的 `ExtensionSettings.LCE` 同樣處理。**未做：** 設定頁提示。 |
+| 2 | `bcxRule()` fail-open | **已處理（行為變更，獨立 commit）。** 沒有 BCX／沒有該 API 仍視為「沒有規則」；查詢拋錯改為 fail-closed（視為規則生效），並以 `reportOnce` 回報。**仍需與 BCX 實際行為對照確認。** 同時調整成先判斷 `Emoticon` 再查規則，其他群組不再每幀查詢 BCX。 |
+| 3 | `i18n-engine.js` | **未動。** sha256 鎖定、來自上游，需在 `liko-Plugin-Repository` 修正後同步。 |
+| 4 | `dbPut` 回傳 `false` 是否告知使用者 | **診斷後未改。** `dbPut` 只在背景頭像快照使用（`profile-capture.js`），不是使用者按下儲存觸發；使用者實際的「儲存帳號」是 `addOrUpdateAccount`（localStorage），失敗時會成為 unhandled rejection（主控台看得到，但畫面沒有提示）。是否加 UI 提示需另外決定。 |
+| 5 | `note-state.js` | **已處理。** 新增選用的 `report` 回呼，模組仍不 import 其他檔案；`past-profiles.js` 傳入 `reportOnce`。 |
+| 6 | `profile-share.js` 拒絕原因 | **已處理。** `rejected` 結果帶 `reason`（`bad-sender`／`chunk-too-long`／`bad-format`／`bad-index`／`total-mismatch`／`too-large`／`base64`／`json`／`validation`），解碼階段另附原始 `error`。分塊收齊卻解不開時由 `past-profiles.js` 回報；格式／尺寸類拒絕多半是亂送的訊息，不洗版。 |
+| 7 | `bcx-curse-core.js` stack 遺失 | **已處理。** 三處 catch 加 `reportOnce`（回傳的 `detail` 不變）。 |
+| 8 | `bcx-curse.js` 只用 `console.debug` | **已處理。** 改 `reportOnce`。 |
+| 9 | `pickers.js` 只畫在畫面上 | **已處理。** 加 `reportOnce`。 |
+| 10 | `loginpage/*` | **已處理。** 背景影片 `play()` 失敗與 `onerror`（含錯誤碼與網址）、語言旗幟圖片載入失敗改為回報一次；`v.pause()`／`v.load()` 屬 DOM 清理，保留。 |
+| 11 | `trusted-domains.js:80` | **確認合理。** 錯誤仍經由回傳的 `result` 交給呼叫端（兩個呼叫端沒接，會是主控台可見的 unhandled rejection）；已補註解。 |
+| 12 | `commander.js` 剪貼簿 | **已處理。** 複製失敗時不再宣稱「已複製」，改顯示失敗並可手動複製；另外 SDK Mods 讀取失敗會寫進除錯報告，`ModsJson` 解析失敗顯示「資料格式錯誤」而不是「沒有外掛」。 |
+| 13 | `scripts/*` | **已處理。** `verify-assets.mjs` 區分「不是 git 倉庫」與「找不到 git／其他失敗」；`check-bc-compat.mjs` 兩種解析都失敗時兩個訊息都保留；`bc-compat-issue.mjs` 建立標籤失敗改為警告。 |
+
+### 本次複查另外發現
+
+- **時區覆蓋層的 `reportOnce` 實際收不到錯誤。** 本文「已修」清單列了 `chat/index.js` 的時區覆蓋層，但 `drawTimezoneOverlay`／`detectTimezone` 內層各有一個 `catch` 先把錯誤吞掉，外層 hook 的 `reportOnce` 永遠不會觸發。已拿掉內層 `try/catch`（唯一呼叫點已有 `reportOnce` 保護）。這類「內層吞掉、外層形同虛設」是過廣 catch 的典型，之後新增保護時要看整條呼叫鏈。
+- **其餘 LCE 自身邏輯的空 catch** 已補 `reportOnce`：`animal/index.js`、`send-budget.js`（兩處）、`core/i18n.js`、`expressions/hidden-arousal.js`、`expressions/index.js`、`misc.js`、`vertical/chatroom.js`、`safety/cheats.js`、`safety/relogin.js`（三處）、`social/badges.js`、`social/friend-presence.js`（兩處）、`loginpage/index.js`（兩處）、`loginpage/profile-capture.js`、`commander.js` 的 socket 監聽與輸入框填入。
+- `parseJSON(text, scope)` 新增選用的 `scope`，讀取自己儲存的資料（衣櫃、分層遮蔽、過往個資）時改為帶 scope，損毀不再靜默變成 `null`。
+
+### 防止復發
+
+`tests/catch-audit.test.mjs` 以 acorn 掃描 `src/`、`scripts/`（略過上游鎖定的 `i18n-engine.js`）：
+
+1. 空 `catch` 必須有註解說明為何可以忽略；
+2. 包住 5 個以上敘述的 `catch` 必須使用錯誤物件、記錄或重新拋出；
+3. 空的 `.catch(() => {})` 只允許清單內、並寫明原因的位置。
+
+### 仍待決定
+
+- 設定損毀備份的設定頁提示（待辦 1 的後半）。
+- `bcxRule()` fail-closed 與 BCX 實際行為對照（待辦 2）。
+- 帳號儲存失敗的 UI 提示（待辦 4）。
+- `i18n-engine.js` 的 `msg_send`、`msg_localize` 等靜默 `catch {}`（待辦 3，需上游修正）。

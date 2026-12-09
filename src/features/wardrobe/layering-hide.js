@@ -342,7 +342,7 @@ export function installLayeringHide() {
             const [C] = args;
             if (C?.IsPlayer?.() && Array.isArray(C.Appearance) && typeof LZString !== 'undefined') {
                 let updated = false;
-                const overrides = parseJSON(LZString.decompressFromUTF16(Player.ExtensionSettings?.[OVERRIDE_KEY] || ''));
+                const overrides = parseJSON(LZString.decompressFromUTF16(Player.ExtensionSettings?.[OVERRIDE_KEY] || ''), 'layering overrides parse');
                 for (const [Group, Hide] of Object.entries(overrides?.Hide || {})) {
                     const item = InventoryGet(C, Group);
                     if (item && !Array.isArray(item.Property?.[HIDE_PROP])) {

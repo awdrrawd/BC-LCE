@@ -48,7 +48,8 @@ node scripts/check-bc-compat.mjs --bc-dir <BC 原始碼資料夾> --update
 ${detail ? `\n<details><summary>完整報告</summary>\n\n\`\`\`text\n${detail}\n\`\`\`\n\n</details>\n` : ''}
 > 此議題由每週檢查自動維護：差異內容改變時更新內文並留言，差異全部消失後自動關閉。${runUrl ? `\n> 最近一次執行：${runUrl}` : ''}`;
 
-try { gh('label', 'create', 'bc-compat', '--color', 'BFD4F2', '--description', `Bondage Club functions hooked by ${project} changed or disappeared`, '--force'); } catch {}
+try { gh('label', 'create', 'bc-compat', '--color', 'BFD4F2', '--description', `Bondage Club functions hooked by ${project} changed or disappeared`, '--force'); }
+catch (error) { console.warn(`建立 bc-compat 標籤失敗（之後建立 issue 時可能因缺少標籤而失敗）: ${error.message}`); }
 const open = JSON.parse(gh('issue', 'list', '--label', 'bc-compat', '--state', 'open', '--json', 'number,body', '--limit', '20'));
 const existing = open[0];
 const tmp = `${process.env.RUNNER_TEMP ?? '.'}/bc-compat-body.md`;

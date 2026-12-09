@@ -79,7 +79,7 @@ function poseDisabled(target, name) {
     try {
         if (target.Pose && target.Pose.includes(name)) return true;
         if (typeof PoseCanChangeUnaided === 'function' && !PoseCanChangeUnaided(target, name)) return true;
-    } catch { /* ignore */ }
+    } catch (e) { reportOnce('pose check', e); }
     return false;
 }
 
@@ -203,36 +203,34 @@ function handleAtActivity(raw, ic) {
 }
 
 // ───────────────────────── 頭頂時區 ─────────────────────────
+// 這兩個函式刻意不自己 try/catch：唯一的呼叫點（ChatRoomCharacterViewDrawOverlay hook）已經
+// 用 reportOnce 保護主流程。內層再吞一次，外層的回報就永遠收不到 LCE 自己的 bug。
 function detectTimezone(C) {
-    try {
-        if (!C || typeof C.MemberNumber === 'undefined') return null;
-        const desc = C.Description || '';
-        const cached = tzCache.get(C.MemberNumber);
-        if (cached && cached.desc === desc) return cached.off;
+    if (!C || typeof C.MemberNumber === 'undefined') return null;
+    const desc = C.Description || '';
+    const cached = tzCache.get(C.MemberNumber);
+    if (cached && cached.desc === desc) return cached.off;
 
-        let off = null;
-        const m = CFG.TZ_RE.exec(desc);
-        if (m) {
-            const n = parseInt(m[1] + m[2], 10);
-            if (!isNaN(n) && n >= -12 && n <= 12) off = n;
-        }
-        tzCache.set(C.MemberNumber, { desc, off });
-        return off;
-    } catch { return null; }
+    let off = null;
+    const m = CFG.TZ_RE.exec(desc);
+    if (m) {
+        const n = parseInt(m[1] + m[2], 10);
+        if (!isNaN(n) && n >= -12 && n <= 12) off = n;
+    }
+    tzCache.set(C.MemberNumber, { desc, off });
+    return off;
 }
 
 function drawTimezoneOverlay(C, charX, charY, zoom) {
-    try {
-        if (!getFeature('profileTimezoneOverhead')) return;
-        if (typeof ChatRoomHideIconState !== 'undefined' && ChatRoomHideIconState >= 1) return;
-        const off = detectTimezone(C);
-        if (typeof off !== 'number') return;
-        const d = new Date(Date.now() + off * 3600000);
-        const txt = String(d.getUTCHours()).padStart(2, '0');   // 只顯示兩位數小時
-        if (typeof DrawTextFit === 'function') {
-            DrawTextFit(txt, charX + 200 * zoom, charY + 25 * zoom, 46 * zoom, 'white', 'black');
-        }
-    } catch { /* ignore */ }
+    if (!getFeature('profileTimezoneOverhead')) return;
+    if (typeof ChatRoomHideIconState !== 'undefined' && ChatRoomHideIconState >= 1) return;
+    const off = detectTimezone(C);
+    if (typeof off !== 'number') return;
+    const d = new Date(Date.now() + off * 3600000);
+    const txt = String(d.getUTCHours()).padStart(2, '0');   // 只顯示兩位數小時
+    if (typeof DrawTextFit === 'function') {
+        DrawTextFit(txt, charX + 200 * zoom, charY + 25 * zoom, 46 * zoom, 'white', 'black');
+    }
 }
 
 // ───────────────────────── 指令 / 房間 轉按鈕 ─────────────────────────

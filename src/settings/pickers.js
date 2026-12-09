@@ -3,6 +3,7 @@ import { DEFAULT_FEATURE_SETTINGS } from '../core/settings-schema.js';
 import { currentGameLanguage, gameLanguages, switchGameLanguage } from '../game/language.js';
 import { T } from '../core/i18n.js';
 import { listSystemFonts } from '../features/theme/theme-font.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 export function langFlag(code) {
     const { codes, icons } = gameLanguages();
@@ -163,7 +164,7 @@ export function openFontPicker(key, def) {
 
     listSystemFonts()
         .then((fonts) => { allFonts = fonts; render(); search.focus(); })
-        .catch((e) => { listWrap.textContent = String(e?.message ?? e); });
+        .catch((e) => { reportOnce('system font list', e); listWrap.textContent = String(e?.message ?? e); });
 }
 
 export function promptInput(key, def) {

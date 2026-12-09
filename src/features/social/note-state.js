@@ -1,5 +1,5 @@
 /** Coalesce reads only while pending. WCE shares this store, so never cache settled reads. */
-export function createNoteState({read, characters, ownsState}) {
+export function createNoteState({read, characters, ownsState, report = () => {}}) {
     const pending = new Map();
     const revisions = new Map();
     function publish(memberNumber, exists) {
@@ -22,7 +22,7 @@ export function createNoteState({read, characters, ownsState}) {
             if (ownsState() && revision === (revisions.get(id) || 0)) {
                 c.FBCNoteExists = !!(note && typeof note.note === 'string' && note.note);
             }
-        } catch { /* Keep the last known flag on storage failure. */ }
+        } catch (e) { report(e); }   // Keep the last known flag on storage failure, but leave a trace.
         finally { if (pending.get(id) === request) pending.delete(id); }
     }
     return {publish, refresh, refreshAll: () => Promise.all([...characters()].map(refresh))};

@@ -1,3 +1,4 @@
+import { reportOnce } from '../core/diagnostics.js';
 // Login owns its picker so another plugin's older shared Flags engine cannot
 // replace viewport anchoring or theme styling. Flag assets still use the shared cache.
 function parts(label) {
@@ -43,7 +44,7 @@ export function bindLoginLanguageSelect(select) {
                 Object.assign(select.style, { backgroundImage: `url("${img.src}")`, backgroundRepeat: 'no-repeat', backgroundPosition: '6px center', backgroundSize: '1.33em 1em', paddingLeft: '1.9em' });
             };
             if (img.complete && img.naturalWidth) img.onload();
-        }).catch(() => {});
+        }).catch((e) => reportOnce('language flag image', e));
     };
     const open = event => {
         if (select.disabled || ![...select.options].some(o => parts(savedLabels.get(o) || o.label))) return;

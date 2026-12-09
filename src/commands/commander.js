@@ -15,6 +15,7 @@ import { isWceLoaded } from '../core/wce-compat.js';
 import { isExpressionEngineStarted } from '../features/expressions/index.js';
 import { lceChatNotify } from '../ui/chat/notification.js';
 import { toggleThemeTestBalloon } from '../features/theme/theme-test.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 
 
@@ -68,7 +69,10 @@ function buildLceDebugReport() {
     try {
         const mods = window.bcModSdk?.getModsInfo?.() ?? [];
         info.push(`SDK Mods:\n- ${mods.map(m => `${m.name} @ ${m.version}`).join('\n- ')}`);
-    } catch { /* ignore */ }
+    } catch (e) {
+        reportOnce('debug report: SDK mods', e);
+        info.push(`SDK Mods: （讀取失敗：${e?.message ?? e}）`);   // 除錯報告本身不能把失敗藏起來
+    }
     info.push(`表情引擎: ${isExpressionEngineStarted() ? '已啟動' : '未啟動'}`
         + ` (自動慾望表情=${getFeature('autoArousalExpression')}, 活動表情=${getFeature('activityExpressions')})`);
     return info.join('\n');
@@ -76,9 +80,14 @@ function buildLceDebugReport() {
 
 function lceDebug() {
     const print = buildLceDebugReport();
-    // 資料已在剪貼簿，聊天室裡的那份 10 秒後自動移除，免得洗版。
-    lceChatNotify(`${print}\n\n**已複製到剪貼簿。**（10 秒後自動移除）`, { autoRemoveMs: 10000 });
-    navigator.clipboard?.writeText(print).catch(() => {});
+    // 先等剪貼簿的結果再顯示：複製失敗時不能還說「已複製」。聊天室裡的那份 10 秒後自動移除，免得洗版。
+    const copy = navigator.clipboard?.writeText
+        ? navigator.clipboard.writeText(print)
+        : Promise.reject(new Error('Clipboard API unavailable'));
+    copy.then(() => true, (e) => { reportOnce('debug report clipboard', e); return false; }).then((copied) => {
+        const status = copied ? '**已複製到剪貼簿。**' : '**複製到剪貼簿失敗，請手動複製上方內容。**';
+        lceChatNotify(`${print}\n\n${status}（10 秒後自動移除）`, { autoRemoveMs: 10000 });
+    });
     return print;
 }
 
@@ -198,7 +207,7 @@ let activeVersionsReq = null;
 /** 收掉進行中的查詢：移除臨時 socket 監聽並清計時器。 */
 function cancelActiveVersions() {
     if (!activeVersionsReq) return;
-    try { ServerSocket?.off?.('ChatRoomMessage', activeVersionsReq.handler); } catch { /* ignore */ }
+    try { ServerSocket?.off?.('ChatRoomMessage', activeVersionsReq.handler); } catch (e) { reportOnce('versions query: socket off', e); }
     clearTimeout(activeVersionsReq.timeoutId);
     activeVersionsReq = null;
 }
@@ -315,9 +324,10 @@ function versions(args) {
                 if (payload.Status === 'declined') fillAddonsText(b, '　外掛：（對方未開放查詢）');
                 else if (payload.Status === 'error' || !payload.ModsJson) fillAddonsText(b, '　外掛：（查詢失敗）');
                 else {
-                    let mods = [];
-                    try { mods = JSON.parse(payload.ModsJson); } catch { /* 解析失敗當空 */ }
-                    fillAddons(b, Array.isArray(mods) ? mods : []);
+                    let mods = null;
+                    try { mods = JSON.parse(payload.ModsJson); } catch (e) { reportOnce('versions query: ModsJson parse', e); }
+                    if (Array.isArray(mods)) fillAddons(b, mods);
+                    else fillAddonsText(b, '　外掛：（資料格式錯誤）');   // 不再把壞資料當成「沒有外掛」
                 }
             }
             updateVersionsHeader(header, targets.length, pending.size);
@@ -336,7 +346,7 @@ function versions(args) {
     }, VERSIONS_TIMEOUT_MS);
 
     activeVersionsReq = { requestId, handler, timeoutId };
-    try { ServerSocket?.on?.('ChatRoomMessage', handler); } catch { /* ignore */ }
+    try { ServerSocket?.on?.('ChatRoomMessage', handler); } catch (e) { reportOnce('versions query: socket on', e); }
 
     // 送原廠查詢：Target 省略 = 廣播給整房；指定對象時只問他一個（同 CommandsModsList.StartRemote）
     ServerSend('ChatRoomChat', {
@@ -401,7 +411,7 @@ function showHelp() {
                 try {
                     ElementValue('InputChat', `/${c.Tag} `);
                     document.getElementById('InputChat')?.focus();
-                } catch { /* ignore */ }
+                } catch (e) { reportOnce('command suggestion fill', e); }
             } else {
                 try { c.Action.call(c, '', `/${c.Tag}`, []); }
                 catch (e) { console.warn(LOG, `/${c.Tag} 失敗:`, e); }

@@ -128,18 +128,21 @@ export function createShareAssembler({ now = () => Date.now(), limits = SHARE_LI
         return pick?.key;
     };
 
+    // reason 讓呼叫端分得出是格式、尺寸、Base64、JSON 還是驗證失敗；error 只在解碼階段附上原始例外。
+    const rejected = (reason, error) => (error === undefined ? { status: 'rejected', reason } : { status: 'rejected', reason, error });
+
     return {
         size: () => assemblies.size,
         accept(sender, content) {
             if (typeof content !== 'string' || !content.startsWith(PROFILE_SHARE_PREFIX)) return { status: 'ignored' };
-            if (!Number.isSafeInteger(sender) || sender <= 0) return { status: 'rejected' };
-            if (content.length > limits.maxChunkChars + 80) return { status: 'rejected' };
+            if (!Number.isSafeInteger(sender) || sender <= 0) return rejected('bad-sender');
+            if (content.length > limits.maxChunkChars + 80) return rejected('chunk-too-long');
             const m = CHUNK_RE.exec(content);
-            if (!m) return { status: 'rejected' };
+            if (!m) return rejected('bad-format');
             const [, shareId, idxText, totalText, chunk] = m;
             const idx = Number(idxText), total = Number(totalText);
-            if (total < 1 || total > limits.maxChunks || idx < 1 || idx > total) return { status: 'rejected' };
-            if (chunk.length > limits.maxChunkChars) return { status: 'rejected' };
+            if (total < 1 || total > limits.maxChunks || idx < 1 || idx > total) return rejected('bad-index');
+            if (chunk.length > limits.maxChunkChars) return rejected('chunk-too-long');
 
             const t = now();
             purge(t);
@@ -154,22 +157,23 @@ export function createShareAssembler({ now = () => Date.now(), limits = SHARE_LI
                 entry = { sender, total, chunks: new Array(total), received: 0, chars: 0, createdAt: t };
                 assemblies.set(key, entry);
             }
-            if (entry.total !== total) { assemblies.delete(key); return { status: 'rejected' }; }   // 同一份分享的 n 不一致
+            if (entry.total !== total) { assemblies.delete(key); return rejected('total-mismatch'); }   // 同一份分享的 n 不一致
 
             if (entry.chunks[idx - 1] === undefined) {
                 entry.chunks[idx - 1] = chunk;   // 重複的分塊以第一次為準
                 entry.received++;
                 entry.chars += chunk.length;
-                if (entry.chars > limits.maxChars) { assemblies.delete(key); return { status: 'rejected' }; }
+                if (entry.chars > limits.maxChars) { assemblies.delete(key); return rejected('too-large'); }
             }
             if (entry.received < entry.total) return { status: 'pending' };
 
             assemblies.delete(key);
-            try {
-                const raw = JSON.parse(fromBase64Utf8(entry.chunks.join('')));
-                const payload = normalizeSharedProfile(raw, t);
-                return payload ? { status: 'complete', payload } : { status: 'rejected' };
-            } catch { return { status: 'rejected' }; }
+            let text;
+            try { text = fromBase64Utf8(entry.chunks.join('')); } catch (error) { return rejected('base64', error); }
+            let raw;
+            try { raw = JSON.parse(text); } catch (error) { return rejected('json', error); }
+            const payload = normalizeSharedProfile(raw, t);
+            return payload ? { status: 'complete', payload } : rejected('validation');
         },
     };
 }

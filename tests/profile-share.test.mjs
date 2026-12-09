@@ -376,3 +376,23 @@ test('the sender asks the budget for high priority on every slot check and wait 
     assert.ok(sent.length > 1 && seen.length >= sent.length);
     assert.ok(seen.every(([, priority]) => priority === 'high'), JSON.stringify(seen.filter(([, p]) => p !== 'high').slice(0, 3)));
 });
+
+test('rejections carry a reason, and decode failures keep the original error', async () => {
+    const { createShareAssembler, PROFILE_SHARE_PREFIX } = await import('../src/features/social/profile-share.js');
+    const asm = createShareAssembler();
+    assert.equal(asm.accept(0, `${PROFILE_SHARE_PREFIX} x 1/1 AAAA`).reason, 'bad-sender');
+    assert.equal(asm.accept(7, `${PROFILE_SHARE_PREFIX} nonsense`).reason, 'bad-format');
+    assert.equal(asm.accept(7, `${PROFILE_SHARE_PREFIX} x 2/1 AAAA`).reason, 'bad-index');
+
+    const notBase64 = asm.accept(7, `${PROFILE_SHARE_PREFIX} a 1/1 AAAAA`);
+    assert.equal(notBase64.status, 'rejected');
+    assert.equal(notBase64.reason, 'base64');
+    assert.ok(notBase64.error instanceof Error);
+
+    const notJson = asm.accept(7, `${PROFILE_SHARE_PREFIX} b 1/1 ${Buffer.from('{oops').toString('base64')}`);
+    assert.equal(notJson.reason, 'json');
+    assert.ok(notJson.error instanceof Error);
+
+    const wrongShape = asm.accept(7, `${PROFILE_SHARE_PREFIX} c 1/1 ${Buffer.from('{"profile":{}}').toString('base64')}`);
+    assert.equal(wrongShape.reason, 'validation');
+});

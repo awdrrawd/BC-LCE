@@ -1,4 +1,5 @@
 import { dbGet, dbPut, ACCOUNTS_UPDATED_EVENT } from '../storage/accounts.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 // ── 角色快照（頭像 + 暱稱 + ID）────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ async function makeAvatarBlob(size = 56) {
         ctx.drawImage(src, sx, 740, cropSize, cropSize, 0, 0, size, size);
         const blob = await new Promise(resolve => off.toBlob(resolve, 'image/webp', 0.9));
         return blob?.size >= MIN_AVATAR_BYTES ? blob : null;
-    } catch { return null; }
+    } catch (e) { reportOnce('profile avatar capture', e); return null; }
 }
 
 /**
