@@ -381,7 +381,7 @@ export function installAnimalAnimations() {
         try {
             type = getAnimTypeFromMsg(typeof ElementValue === 'function' ? ElementValue('InputChat') : '');
             if (type && !getFeature(`animal${type}`)) type = null;
-        } catch { type = null; }
+        } catch (e) { reportOnce('animal message type', e); type = null; }
         const result = next(args);
         if (type) { try { triggerAnimation(type); } catch (e) { console.warn('[LCE] animal trigger failed', e); } }
         return result;

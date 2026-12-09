@@ -154,7 +154,7 @@ export function crRemove() {
         document.documentElement.style.removeProperty(prop);
     }
 
-    if (typeof ChatRoomResize === 'function') { try { ChatRoomResize(false); } catch { /* ignore */ } }
+    if (typeof ChatRoomResize === 'function') { try { ChatRoomResize(false); } catch (e) { reportOnce('vertical chatroom resize', e); } }
 }
 
 // ───────────────────────── 對話框（Dialog）─────────────────────────

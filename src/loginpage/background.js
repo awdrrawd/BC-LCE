@@ -10,6 +10,7 @@
 import { S } from './state.js';
 import { WALLPAPER_UPLOAD_SENTINEL } from '../core/constants.js';
 import { loadWallpaper } from '../storage/wallpaper.js';
+import { reportOnce } from '../core/diagnostics.js';
 
 // 建置時把 assets/*.{jpg,jpeg,png,webp} 全部收進來（eager，取 default = 輸出檔的 URL）
 // 路徑相對本檔（src/loginpage/）→ 專案根的 assets/ 需回上兩層。
@@ -108,7 +109,7 @@ function applyVideo(url) {
     const hide = () => { if (current()) v.style.opacity = '0'; };
     const play = () => {
         if (!current() || document.hidden) return;
-        v.play()?.catch(() => { if (current()) clearVideo(); });
+        v.play()?.catch((e) => { reportOnce('login background video play', e); if (current()) clearVideo(); });
     };
     // canplaythrough is a buffer estimate, not a download/decode guarantee.
     // Reveal only once playback actually starts; keep the still image on buffering.
@@ -119,7 +120,11 @@ function applyVideo(url) {
         document.getElementById('lce-stage')?.classList.add('lce-video-playing');
     };
     v.onwaiting = hide;
-    v.onerror = () => { if (current()) clearVideo(); };
+    v.onerror = () => {
+        if (!current()) return;
+        reportOnce('login background video load', new Error(`media error code ${v.error?.code ?? '?'} ${v.error?.message || ''} (${url})`.trim()));
+        clearVideo();
+    };
     videoVisibilityHandler = () => {
         if (!current()) return;
         if (document.hidden) { v.pause(); hide(); }

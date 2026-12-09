@@ -7,6 +7,7 @@ import * as core from './bcx-curse-core.js';
 import { getApi, scan, isRepairing } from './bcx-curse-service.js';
 import { openCurseRepair } from './bcx-curse-dialog.js';
 import { installSubButton } from './bcx-curse-sub.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 let installed = false, thermalScope = null, stopSub = null;
 const accommodated = new Set();
@@ -27,12 +28,12 @@ function startThermal() {
                 if (!match.ok || !core.wornContentMatchesCurse(status.info, match.worn).ok) continue;
                 accommodated.add(group.Name);
                 core.accommodateGroup(api, group.Name);
-            } catch (error) { console.debug('[LCE] curse accommodation', error); }
+            } catch (error) { reportOnce('BCX curse accommodation', error); }
         }
     };
     const wait = () => {
         if (thermalScope !== scope) return;
-        try { api = getApi(); } catch { scope.timeout(wait, 1000); return; }
+        try { api = getApi(); } catch { scope.timeout(wait, 1000); return; }   // BCX 還沒載入：預期內的失敗，每秒重試直到有 API
         const hook = createHook('hotfix-bcx', () => getFeature('bcxCurseHotfix') === true);
         scope.add(hook('ServerAppearanceLoadFromBundle', 0, (args, next) => {
             const result = next(args); if (args[0] === Player && !args[4]) refresh(); return result;

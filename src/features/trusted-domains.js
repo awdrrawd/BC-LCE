@@ -77,6 +77,8 @@ export function requestOriginTrust(originValue, content, { persistent = true } =
         return action;
     };
     const result = promptChain.then(task, task);
+    // 這條只負責「前一個詢問失敗不要讓後面的詢問卡住」；錯誤本身由回傳的 result 交給呼叫端
+    // （呼叫端沒接的話會變成 unhandled rejection，主控台看得到），所以這裡不用再記錄。
     promptChain = result.catch(() => {});
     return result;
 }

@@ -279,7 +279,7 @@ export function installCheats() {
         if (typeof StruggleMinigames !== 'undefined' && StruggleMinigames?.LockPick) {
             StruggleMinigames.LockPick.Draw = StruggleLockPickDraw;
         }
-    } catch { /* ignore */ }
+    } catch (e) { reportOnce('lockpick draw patch', e); }
 
     // 自動掙扎：柔軟度小遊戲直接判定通過
     hook('StruggleFlexibilityCheck', 20, (args, next) => {

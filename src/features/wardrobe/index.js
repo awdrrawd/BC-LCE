@@ -65,7 +65,7 @@ export async function loadExtendedWardrobe(wardrobe, init = false) {
     }
 
     try {
-        const extra = parseJSON(LZString.decompressFromUTF16(wData));
+        const extra = parseJSON(LZString.decompressFromUTF16(wData), 'wardrobe data parse');
         if (isWardrobe(extra)) {
             for (let i = DEFAULT_WARDROBE_SIZE; i < EXPANDED_WARDROBE_SIZE; i++) {
                 const idx = i - DEFAULT_WARDROBE_SIZE;

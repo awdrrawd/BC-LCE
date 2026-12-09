@@ -143,7 +143,7 @@ export function installMisc() {
             for (const s of [ElementValue('InputImageURL')?.trim(), ElementValue('InputMusicURL')?.trim()]) {
                 try { sessionCustomOrigins.set(new URL(s).origin, 'allowed'); } catch { /* 非網址 */ }
             }
-        } catch { /* ignore */ }
+        } catch (e) { reportOnce('room customization trust prefill', e); }
         return next(args);
     });
 }

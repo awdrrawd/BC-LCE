@@ -26,6 +26,7 @@ import { sendBudget } from '../../core/send-budget.js';
 import {
     PROFILE_SHARE_PREFIX, buildShareMessages, chunkSizeFor, createShareAssembler,
 } from './profile-share.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const NOTE_ID = 'lceNoteInput';
 const STYLE_ID = 'lce-notes-style';
@@ -109,6 +110,7 @@ const hook = createHook('past-profiles', () => shouldLceHandle('pastProfiles'));
 const noteState = createNoteState({
     read: id => db.get('notes', id),
     ownsState: () => shouldLceHandle('pastProfiles'),
+    report: e => reportOnce('past profile note flag', e),
     characters: () => new Set([
         ...(typeof Character === 'undefined' ? [] : Character),
         ...(typeof ChatRoomCharacter === 'undefined' ? [] : ChatRoomCharacter),
@@ -184,7 +186,7 @@ async function saveProfile(bundle) {
 async function openCharacter(memberNumber) {
     try {
         const profile = await db.get('profiles', memberNumber);
-        const C = CharacterLoadOnline(parseJSON(profile.characterBundle), memberNumber);
+        const C = CharacterLoadOnline(parseJSON(profile.characterBundle, 'past profile bundle parse'), memberNumber);
         C.BCESeen = profile.seen;                       // 沿用 WCE 的欄位名
         if (CurrentScreen === 'ChatRoom') {
             ChatRoomHideElements();
@@ -268,7 +270,7 @@ async function saveIfNewer(profile) {
 /** 開啟一份分享來的個資（並存下）。 */
 function openSharedCharacter(profile) {
     try {
-        const C = CharacterLoadOnline(parseJSON(profile.characterBundle), profile.memberNumber);
+        const C = CharacterLoadOnline(parseJSON(profile.characterBundle, 'past profile bundle parse'), profile.memberNumber);
         C.BCESeen = profile.seen;
         InformationSheetLoadCharacter(C);
         saveIfNewer(profile);
@@ -367,6 +369,9 @@ function handleShareMessage(data) {
             showReceivedShare(result.payload, data.Sender);
             // 收到就記錄（與 FCM 一致），不必等使用者點「開啟」；仍只在比本地新時才覆蓋。自己分享的不用再存。
             if (data.Sender !== Player?.MemberNumber) void saveIfNewer(result.payload.profile);
+        } else if (result.status === 'rejected' && ['base64', 'json', 'validation'].includes(result.reason)) {
+            // 分塊都收齊了卻解不開／驗證不過：值得留線索。格式或尺寸類的拒絕多半是亂送的訊息，不洗版。
+            reportOnce(`profile share rejected (${result.reason})`, result.error ?? new Error(result.reason));
         }
     } catch (e) { console.warn(LOG, 'WPS 解析失敗:', e); }
     return true;

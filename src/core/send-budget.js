@@ -1,4 +1,5 @@
 import { createHook } from './hooks.js';
+import { reportOnce } from './diagnostics.js';
 
 // 動畫用的發送預算閘門（低優先級）。
 //
@@ -42,7 +43,7 @@ function readBcState() {
             times, queueLength: queue.length,
             limit: globalThis.ServerSendRateLimit, interval: globalThis.ServerSendRateLimitInterval,
         };
-    } catch { return null; }
+    } catch (e) { reportOnce('send budget snapshot', e); return null; }
 }
 
 const positive = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
@@ -137,7 +138,7 @@ export function installSendBudgetHook(budget = sendBudget) {
     hookInstalled = true;
     const hook = createHook('send-budget');
     hook('ServerSend', 50, (args, next) => {
-        try { budget.noteServerSend(); } catch { /* 記帳失敗不影響送出 */ }
+        try { budget.noteServerSend(); } catch (e) { reportOnce('send budget accounting', e); }   // 記帳失敗不影響送出
         return next(args);
     });
 }

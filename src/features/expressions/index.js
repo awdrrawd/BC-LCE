@@ -223,8 +223,19 @@ function setPoses(poses) {
 }
 
 /** BCX 規則查詢（沒裝 BCX 就當作沒有規則）。 */
-function bcxRule(name) {
-    try { return window.bcx?.getRuleState?.(name) ?? null; } catch (e) { reportOnce('BCX rule lookup', e); return null; }
+/**
+ * 查 BCX 規則狀態。沒有 BCX（或它沒有這個 API）回傳 null = 沒有規則。
+ * 查詢本身拋錯時不能當成「沒有規則」：那會讓一個壞掉的 BCX 默默放行被規則禁止的表情，
+ * 所以 fail-closed —— 視為規則生效（跳過受規則限制的項目），並回報一次。
+ */
+export function bcxRule(name) {
+    const api = typeof window === 'undefined' ? undefined : window.bcx;
+    if (typeof api?.getRuleState !== 'function') return null;
+    try { return api.getRuleState(name) ?? null; }
+    catch (e) {
+        reportOnce('BCX rule lookup (treated as enforced)', e);
+        return { isEnforced: true, lookupFailed: true };
+    }
 }
 
 // ───────────────────────── 佇列 ─────────────────────────
@@ -612,7 +623,7 @@ function customArousalExpression() {
         let refreshScreen = false;
         const now = Date.now();
         for (const t of Object.keys(desiredExpression)) {
-            if (bcxRule('block_changing_emoticon')?.isEnforced && t === 'Emoticon') continue;
+            if (t === 'Emoticon' && bcxRule('block_changing_emoticon')?.isEnforced) continue;
             const newVal = desiredExpression[t].Expression ?? null;
             setExpression(t, newVal, desiredExpression[t].Color);   // 本地一律套用（不受節流影響）
             if (desiredExpression[t].Id !== undefined) lastAppliedId[t] = desiredExpression[t].Id;
@@ -871,7 +882,7 @@ export function installExpressions() {
     // 掙扎結束 → 清掉遊戲計時類表情
     hook('StruggleMinigameStop', 5, (args, next) => {
         if (canUseExpressionEngine()) {
-            try { StruggleExpressionStore = undefined; } catch { /* ignore */ }
+            try { StruggleExpressionStore = undefined; } catch (e) { reportOnce('struggle expression reset', e); }
             resetExpressionQueue([GAME_TIMED_EVT], [MANUAL_EVT]);
         }
         return next(args);

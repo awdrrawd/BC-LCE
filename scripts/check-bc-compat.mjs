@@ -198,8 +198,9 @@ export function loadBcFunctions(bcDir) {
     } catch (scriptError) {
       try {
         ast = parse(text, {ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true, locations: true});
-      } catch {
-        parseErrors.push(`${relative}: ${scriptError.message}`);
+      } catch (moduleError) {
+        // 兩種解析都失敗時兩個訊息都要留：只報 script 那個，常會是「import 不能用」這種無關緊要的訊息
+        parseErrors.push(`${relative}: script: ${scriptError.message}; module: ${moduleError.message}`);
         continue;
       }
     }

@@ -1,5 +1,4 @@
 import { resolveSettingKey, normalizeSettingValue } from './settings-values.js';
-import { parseJSON } from './serialization.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 功能設定儲存層（仿 WCE src/util/settings.ts）
 //
@@ -16,6 +15,7 @@ import { DEFAULT_FEATURE_SETTINGS, defaultValues, globalKeys, clampBar } from '.
 import { FEATURE_SETTINGS_VERSION, LCE_EXT_KEY, SETTINGS_KEY, SETTING_CHANGED_EVENT, LOG } from './constants.js';
 import { readRoot as readGlobalRoot } from './settings-root.js';
 import { reportOnce } from './diagnostics.js';
+import { backupCorruptValue } from './corrupt-backup.js';
 
 // 載入後即為完整設定物件；載入前為空物件（getFeature 會 fallback 到預設）。
 export let fSettings = {};
@@ -27,6 +27,27 @@ let accountSettingsLoaded = false;
 function decompress(b) {
     try { return (typeof LZString !== 'undefined' && b) ? LZString.decompressFromBase64(b) : null; }
     catch (e) { reportOnce('settings decompress', e); return null; }
+}
+
+/**
+ * 解出每帳號設定。沒有資料（新帳號）回傳 null；有資料卻讀不回來（壓縮或 JSON 損毀、
+ * 形狀不對）也回傳 null，但會先把原字串備份並回報 —— 否則之後的儲存會把它蓋掉。
+ */
+function readAccountSettings(raw) {
+    if (!raw || typeof LZString === 'undefined') return null;   // 沒有 LZString 無法判斷是否損毀，不當成壞資料
+    let value = null, failure = null;
+    const text = decompress(raw);
+    if (!text) failure = new Error('LCE account settings could not be decompressed');
+    else {
+        try { value = JSON.parse(text); } catch (e) { failure = e; }
+    }
+    if (!failure && (!value || typeof value !== 'object' || Array.isArray(value))) {
+        failure = new TypeError('LCE account settings are not a JSON object');
+    }
+    if (!failure) return value;
+    backupCorruptValue(`account-${Player.AccountName}`, String(raw));
+    reportOnce('account settings corrupt', failure);
+    return null;
 }
 
 // ───────────────────────── 全域設定（ui / theme）─────────────────────────
@@ -111,7 +132,7 @@ export async function loadFeatureSettings() {
     await waitFor(() => !!(typeof Player !== 'undefined' && Player?.AccountName), Infinity, 250);
 
     // 每帳號的部分從伺服器讀（DB 是這半邊的唯一正本）
-    const online = parseJSON(decompress(Player.ExtensionSettings?.[LCE_EXT_KEY] || ''));
+    const online = readAccountSettings(Player.ExtensionSettings?.[LCE_EXT_KEY] || '');
     let settings = (online && typeof online === 'object') ? online : {};
 
     // 清掉舊版本留在本機的快取，把 localStorage 空間還給瀏覽器

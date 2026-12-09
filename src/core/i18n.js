@@ -17,6 +17,7 @@ import deTable from '../../Translation/DE.json';
 import frTable from '../../Translation/FR.json';
 import ruTable from '../../Translation/RU.json';
 import uaTable from '../../Translation/UA.json';
+import { reportOnce } from './diagnostics.js';
 
 // 鍵一律用正規化語系碼（TW/CN/EN/DE/FR/RU/UA），與 i18n-registry 的 normalize()
 // 以及對外 register() 一致 —— 內外命名同一套，不用再做映射。
@@ -33,7 +34,7 @@ const shared = getSharedI18n();
 if (shared) {
     shared.register(NAMESPACE, I18N);
     // 語言被切換時把畫面上帶 i18n 標記的節點重刷一次
-    shared.onChange(() => { try { refreshI18n(); } catch { /* ignore */ } });
+    shared.onChange(() => { try { refreshI18n(); } catch (e) { reportOnce('i18n refresh on language change', e); } });
 }
 
 /**

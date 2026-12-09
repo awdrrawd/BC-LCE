@@ -212,7 +212,7 @@ function notify(title, message) {
             BeepType: '', MemberName: 'LCE', ChatRoomName: title,
             Private: true, Message: message, ChatRoomSpace: '',
         }]);
-    } catch { /* ignore */ }
+    } catch (e) { reportOnce('relogin local notice', e); }
 }
 
 /** 背景預熱目前帳號的重連密碼；真正重連時只讀 session cache，不在斷線 hot path 等 WebCrypto。 */
@@ -390,7 +390,7 @@ export function installRelogin() {
         const ret = next([error, false]);
         if (force) {
             console.warn(LOG, '被強制斷線:', error);
-            try { ServerSocket?.disconnect(); } catch { /* ignore */ }
+            try { ServerSocket?.disconnect(); } catch (e) { reportOnce('relogin socket disconnect', e); }
             if (typeof error === 'string' && (error === 'ErrorDuplicatedLogin' || error === 'ErrorRateLimited')) {
                 loginError = error;
                 if (error === 'ErrorDuplicatedLogin') {
@@ -400,7 +400,7 @@ export function installRelogin() {
                     relogInFlight = false;   // 不再自動重連，避免互踢；使用者重整頁面即可恢復
                 } else {
                     console.warn(LOG, '被限流，數秒後重新連線…');
-                    setTimeout(() => { try { if (typeof ServerInit === 'function') ServerInit(); } catch { /* ignore */ } },
+                    setTimeout(() => { try { if (typeof ServerInit === 'function') ServerInit(); } catch (e) { reportOnce('relogin ServerInit retry', e); } },
                         3000 + Math.round(Math.random() * 3000));
                 }
             }

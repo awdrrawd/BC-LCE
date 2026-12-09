@@ -9,7 +9,13 @@ if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Invalid assets commit');
 const git = (...args) => execFileSync('git', args, {maxBuffer: 128 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']});
 const hasGitWorkTree = (() => {
     try { return git('rev-parse', '--is-inside-work-tree').toString().trim() === 'true'; }
-    catch { return false; }
+    catch (error) {
+        // 「不是 git 倉庫」是預期情況（GitHub ZIP）；找不到 git 或其他失敗要讓人看得到原因。
+        const stderr = String(error.stderr ?? '').trim();
+        if (error.code === 'ENOENT') console.warn('[assets] git executable not found; treating this as a tree without Git metadata.');
+        else if (!/not a git repository/i.test(stderr)) console.warn(`[assets] git rev-parse failed: ${stderr || error.message}`);
+        return false;
+    }
 })();
 
 // GitHub's source archive ZIPs do not contain .git and therefore cannot fetch or verify the
@@ -24,7 +30,7 @@ if (!hasGitWorkTree) {
     }
 } else {
     try { git('cat-file', '-e', `${commit}^{commit}`); }
-    catch { git('fetch', '--depth=1', 'origin', commit); }
+    catch { git('fetch', '--depth=1', 'origin', commit); }   // commit 尚未在本機是預期情況；fetch 失敗會直接拋出
 
     const entries = git('ls-tree', '-rz', commit, '--', 'assets').toString().split('\0').filter(Boolean);
     if (!entries.length) throw Error('Pinned commit contains no assets');

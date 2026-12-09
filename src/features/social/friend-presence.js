@@ -18,6 +18,7 @@ import { isWceFeatureEnabled } from '../../core/wce-compat.js';
 import { T } from '../../core/i18n.js';
 import { LOCAL_MARKER } from '../chat/local-messages.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 
 // 註：通知訊息的配色交給 features/local-messages.js 統一處理
@@ -44,7 +45,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 function playSound() {
     try {
         if (typeof AudioPlayInstantSound === 'function') AudioPlayInstantSound('Audio/BeepAlarm.mp3');
-    } catch { /* ignore */ }
+    } catch (e) { reportOnce('friend presence sound', e); }
 }
 
 const BUBBLE_MS = 5000;
@@ -182,7 +183,7 @@ export function installFriendPresence() {
         try {
             modApi.hookFunction('ServerInit', 10, (args, next) => {
                 const ret = next(args);
-                try { bindListener(); } catch { /* ignore */ }
+                try { bindListener(); } catch (e) { reportOnce('friend presence listener rebind', e); }
                 return ret;
             });
         } catch (e) { console.warn(LOG, '好友通知：ServerInit hook 未掛上:', e?.message ?? e); }

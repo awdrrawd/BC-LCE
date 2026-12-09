@@ -3,6 +3,7 @@
 import modApi from '../../modsdk.js';
 import { getFeature } from '../../core/feature-settings.js';
 import { LOG } from '../../core/constants.js';
+import { reportOnce } from '../../core/diagnostics.js';
 
 const REGISTRY_KEY = '__hotfix_HiddenArousal';
 
@@ -37,7 +38,7 @@ export function installHiddenArousal() {
     try {
         modApi.hookFunction('DrawArousalMeter', 10, (args, next) => {
             for (const provider of Object.values(registry.providers)) {
-                try { if (provider()) return; } catch { /* ignore an unloading provider */ }
+                try { if (provider()) return; } catch (e) { reportOnce('arousal meter provider', e); }   // 卸載中的 provider 不該影響其他 provider
             }
             return next(args);
         });

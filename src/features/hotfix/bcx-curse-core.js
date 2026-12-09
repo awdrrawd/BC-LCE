@@ -1,3 +1,4 @@
+import { reportOnce } from '../../core/diagnostics.js';
 // ════════════════════════════════════════════════════════════════════════════
 // BCX 詛咒熱修 —— 核心邏輯（無 hook、無計時器、無 UI）
 //
@@ -109,6 +110,7 @@ export function inspectCurseData(groupName, info, character = Player) {
         craftCurrent = craftVerify(info.craft, info.asset);
         craftTarget = normalizeStoredCraft(info.asset, info.craft, character);
     } catch (e) {
+        reportOnce('BCX curse data inspection', e);   // detail 只留訊息；stack 在這裡留下
         return { group: groupName, state: 'error', detail: String(e?.message ?? e) };
     }
     if (info.craft != null && (!craftCurrent || !craftTarget)) return { group: groupName, state: 'error', detail: 'craft' };
@@ -123,7 +125,10 @@ export function inspectCurseData(groupName, info, character = Player) {
 export function inspectGroup(api, groupName) {
     let info;
     try { info = api.getCurseInfo(groupName); }
-    catch (e) { return { group: groupName, state: 'error', detail: String(e?.message ?? e) }; }
+    catch (e) {
+        reportOnce('BCX getCurseInfo', e);
+        return { group: groupName, state: 'error', detail: String(e?.message ?? e) };
+    }
     const result = inspectCurseData(groupName, info);
     return result.state === 'none' ? result : { ...result, info };
 }
@@ -159,6 +164,7 @@ export function wornContentMatchesCurse(info, worn, character = Player) {
         if (!isEqual(omitNil(wornCraft), omitNil(curseCraft))) return { ok: false, reason: 'craft' };
         return { ok: true };
     } catch (e) {
+        reportOnce('BCX curse worn-content check', e);
         return { ok: false, reason: 'unknown', detail: String(e?.message ?? e) };
     }
 }
