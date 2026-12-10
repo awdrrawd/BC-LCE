@@ -1,4 +1,5 @@
-// Copy to LCE/src/core/responsive-compat.js via scripts/link-lce.mjs.
+// Receiver for the public Responsive API (registerConsumer). LCE owns, ships and tests this copy;
+// BC-Responsive no longer keeps a reference copy, so change it here.
 // No persistent LCE setting is changed by this adapter.
 const listeners = new Set();
 let ownership = { mouth: false, expressions: false };

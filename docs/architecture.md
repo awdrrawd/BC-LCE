@@ -86,7 +86,7 @@ src/
 
 ## 刻意保留的設計（不是死碼，也不是待修）
 
-- `core/responsive-compat.js` 是由 Responsive 專案同步的複本；其中 `getResponsiveGeneration` 未被 LCE 使用，但在本倉庫改動會在下次同步被覆蓋。
+- `core/responsive-compat.js` 最初取自 Responsive 專案，現在由 LCE 自己維護、出貨與測試（`tests/responsive-compat.test.mjs`）；Responsive 倉庫已移除對應的參考檔，沒有同步流程，直接在此修改。其中 `getResponsiveGeneration` 目前未被 LCE 使用，保留為公開協定的一部分。
 - `core/theme-api.js` 的 `getMainColor` 等舊式取色函式是 `window.Liko.LCE` 的對外 API，README 有列出。
 - `features/theme/theme-test.js` 是除錯工具，由 `/lceThemetest` 使用。
 - `core/i18n-engine.js` 沒有直接 import 它的模組，實際由 `i18n-registry.js`／Echo L10N 路徑載入。它來自上游 `liko-Plugin-Repository` 的 `BC_i18n.js`，以 sha256 鎖定（`scripts/i18n-source.json`），不在本倉庫修改；更新方式見 [自動檢查與建置](./automation.md)。
