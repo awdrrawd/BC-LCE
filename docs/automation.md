@@ -49,4 +49,4 @@ npm run check:i18n   # 離線檢查本地副本與記錄相符且 API 完整（C
 
 ## 內建的第三方程式
 
-`src/modsdk.js`（bcModSdk 1.2.0）與 `core/responsive-compat.js`（Responsive 同步複本）是外來程式，同步方式與保留理由見 [架構與維護指南](./architecture.md)。授權見 [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md)。
+`src/modsdk.js`（bcModSdk 1.2.0）與 `core/responsive-compat.js`（最初取自 Responsive，現由 LCE 維護）是外來來源的程式，保留理由見 [架構與維護指南](./architecture.md)。授權見 [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md)。
