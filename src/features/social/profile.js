@@ -52,7 +52,13 @@ export function installProfile() {
     exposeButton('EditProfile', { ...editProfileButtonApi, isEnabled: editButtonEnabled });
 
     // LCE 管 BIO 時藏掉 WCE 的富文本層（用 !important 蓋過它的 inline 樣式），只留我們自己那張染色檢視。
-    injectStyle('lce-profile-style', `body.${LCE_OWNS_CLASS} #bceRichOnlineProfile { display: none !important; }`);
+    // 不屬於主題：沒開主題時 BIO 頁也會冒出外層卷軸，所以放在這裡而不是 theme/styles。
+    // 內容區（.screen-main.scroll-box）只放輸入框/富文本檢視，兩者各自 height:100% 並自行捲動，
+    // 外層不需要捲動；一旦有 1px 的子像素溢位就會多出一條卷軸。
+    // 只在 LCE 往畫面塞了自己的元素（按鈕或富文本層）時才生效，不動原生 BC 的行為。
+    injectStyle('lce-profile-style', `body.${LCE_OWNS_CLASS} #bceRichOnlineProfile { display: none !important; }
+#online-profile-screen:has(#lce-profile-edit, #lce-profile-notes, #${RICH_ID}) #online-profile-screen-main { overflow: hidden; }
+#${RICH_ID} { box-sizing: border-box; width: 100%; }`);
 
     hook('OnlineProfileSetMode', 10, (args, next) => {
         const result = next(args);
