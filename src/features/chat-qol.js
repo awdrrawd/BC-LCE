@@ -308,7 +308,7 @@ export function installChatQol() {
     });
 
     // Manual pose changes cancel our sequence before the engine records them.
-    for (const fn of ['CharacterSetActivePose', 'PoseSetActive']) hook(fn, 50, (args, next) => {
+    hook('PoseSetActive', 50, (args, next) => {
         if (args[0] === globalThis.Player) stopPetsuitAnimation(false);
         return next(args);
     });

@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { runtime } from './helpers/runtime.mjs';
 import { themedButtonRuntime } from './helpers/themed-button.mjs';
 
-// R133 changed DrawGetImage: it now returns an ImageBitmap (which has no
-// `.complete`) or `undefined` while the image is still loading. R132 returned an
-// <img> whose `.complete` is false until loaded. The themed button must draw its
-// icon on every "loaded" shape and silently skip every "not loaded" shape.
+// Since R133 DrawGetImage returns an ImageBitmap (which has no `.complete`) or
+// `undefined` while the image is still loading. The themed button must draw its
+// icon once loaded and silently skip it while undefined.
 async function themedDraw(getImage) {
     const { images, draw, original } = await themedButtonRuntime(getImage);
     return { images, run: () => draw([100, 200, 65, 65, 'Menu', 'White', 'icon.png'], original) };
@@ -20,12 +19,6 @@ test('themed buttons draw icons when DrawGetImage returns an R133 ImageBitmap (n
 
 test('themed buttons skip the icon without throwing while R133 DrawGetImage returns undefined', async () => {
     const { images, run } = await themedDraw(() => undefined);
-    assert.doesNotThrow(run);
-    assert.equal(images.length, 0);
-});
-
-test('themed buttons still skip a not-yet-loaded R132 <img>', async () => {
-    const { images, run } = await themedDraw(() => ({ complete: false, width: 0, height: 0 }));
     assert.doesNotThrow(run);
     assert.equal(images.length, 0);
 });

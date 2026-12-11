@@ -42,10 +42,8 @@ function lceOwnsLayeringHide() {
     return shouldLceHandle(CAP);
 }
 
-// ⚠ 只適用於「舊版 R129」的 #layering（它是自訂 CSS grid，grid-template 裡沒有隱藏設定用的兩列）。
-// R130 起 BC 把 #layering 改成 Screen 元件框架（.screen > .screen-main-container > main.screen-main），
-// 版面由框架自己管；若在新版還去覆寫 #layering 的 grid-template，整個選單會被擠爆（＝UI變形）。
-// 所以這段 CSS 只在 R129 注入（見 applyLayeringStyle），新版一律不注入、改把設定框塞進 .screen-main。
+// 隱藏設定放在 BC 圖層選單的獨立分頁（見下方 Layering.Load hook），版面由 BC 的 Screen 元件框架管理，
+// 這裡只補設定框本身的欄寬。
 const HIDE_CONTENT_CSS = `
 #layering-wce-hide-div,
 #layering-wce-hide-div fieldset {
@@ -67,37 +65,10 @@ const HIDE_CONTENT_CSS = `
     overflow-wrap: anywhere;
 }`;
 
-const LAYERING_CSS = `
-#layering {
-    grid-template:
-        "asset-header button-grid" min-content
-        "asset-grid asset-grid" min-content
-        "layer-header layer-header" min-content
-        "layer-grid layer-grid" auto
-        "layer-hide-header layer-hide-header" min-content
-        "layer-hide-grid layer-hide-grid" auto
-        / auto min-content;
-}
-#layering-button-grid { top: 0; position: sticky; }
-#layering-hide-header { grid-area: layer-hide-header; }
-#layering-wce-hide-div {
-    box-sizing: border-box;
-    grid-area: layer-hide-grid;
-    width: 100%;
-    height: calc(100% - min(2vh, 1vw));
-    padding-left: min(2vh, 1vw);
-    padding-right: min(2vh, 1vw);
-    align-self: self-start;
-}`;
-
-/** 依設定注入/移除分層選單的版面 CSS（只有舊版 R129 需要；R130+ 交給 Screen 框架）。 */
+/** 依設定注入/移除隱藏分頁的內容樣式。 */
 function applyLayeringStyle() {
-    if (lceOwnsLayeringHide()) {
-        const legacyLayout = typeof GameVersion !== 'undefined' && GameVersion === 'R129';
-        injectStyle(STYLE_ID, HIDE_CONTENT_CSS + (legacyLayout ? LAYERING_CSS : ''));
-    } else {
-        removeStyle(STYLE_ID);
-    }
+    if (lceOwnsLayeringHide()) injectStyle(STYLE_ID, HIDE_CONTENT_CSS);
+    else removeStyle(STYLE_ID);
 }
 
 let installed = false;
@@ -242,38 +213,23 @@ export function installLayeringHide() {
             };
 
             const rotateTab = root.querySelector('#layering-tab-rotate');
-            if (rotateTab && root.querySelector('#layering-content-container')) {
-                // R131 changed Layering to a tabbed interface. Add an actual tab instead of
-                // appending another fieldset to .screen-main, which now breaks the layout.
-                if (root.querySelector('#layering-tab-lce-hide') || root.querySelector('#layering-tab-wce-hide')) return ret;
-                const button = ElementButton.Create(
-                    'layering-tab-lce-hide',
-                    () => {
-                        Layering.activeTab = 'lce-hide';
-                        buildHideContent();
-                        root.querySelectorAll('.layering-tab-button').forEach(tab => tab.setAttribute('aria-checked', String(tab === button)));
-                    },
-                    { ariaChecked: Layering.activeTab === 'lce-hide', role: 'menuitemradio' }
-                );
-                button.classList.add('layering-tab-button');
-                button.innerText = 'Hide';
-                rotateTab.after(button);
-                if (Layering.activeTab === 'lce-hide') buildHideContent();
-            } else {
-                // ── 舊版 R129：#layering 是自訂 grid，沿用 root append + <h1> + <form>（配合 LAYERING_CSS）──
-                if (root.querySelector('#layering-wce-hide-div')) return ret;
-                const overrideItemHide = Layering.Item?.Property?.[HIDE_PROP] || defaultItemHide;
-                root.classList.add('scroll-box');
-                root.querySelector('#layering-layer-div')?.classList.remove('scroll-box');
-                ElementCreate({ tag: 'h1', attributes: { id: 'layering-hide-header' }, parent: root, children: [T('layeringHide_header')] });
-                ElementCreate({
-                    tag: 'form',
-                    attributes: { id: 'layering-wce-hide-div' },
-                    classList: ['layering-layer-inner-grid'],
-                    parent: root,
-                    children: defaultItemHide.map(h => makePair(h, overrideItemHide)),
-                });
-            }
+            if (!rotateTab || !root.querySelector('#layering-content-container')) return ret;
+            // Layering is a tabbed interface: add an actual tab instead of appending
+            // another fieldset to .screen-main, which breaks the layout.
+            if (root.querySelector('#layering-tab-lce-hide') || root.querySelector('#layering-tab-wce-hide')) return ret;
+            const button = ElementButton.Create(
+                'layering-tab-lce-hide',
+                () => {
+                    Layering.activeTab = 'lce-hide';
+                    buildHideContent();
+                    root.querySelectorAll('.layering-tab-button').forEach(tab => tab.setAttribute('aria-checked', String(tab === button)));
+                },
+                { ariaChecked: Layering.activeTab === 'lce-hide', role: 'menuitemradio' }
+            );
+            button.classList.add('layering-tab-button');
+            button.innerText = 'Hide';
+            rotateTab.after(button);
+            if (Layering.activeTab === 'lce-hide') buildHideContent();
         } catch (e) { console.warn(LOG, 'layeringHide UI 建立失敗:', e); }
         return ret;
     });

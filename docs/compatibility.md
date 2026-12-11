@@ -64,9 +64,12 @@ WCE 對應實作：`functions/cacheClearer.ts`、`chatRoomWhisperFixes.ts`、`fr
 
 ### 原生功能與 LCE 的分工
 
+- **支援範圍**：只支援目前的 BC 版本（基準見 `scripts/bc-compat-baseline.json`，現為 R134）。BC 不會退版，因此 R132／R133 以前才有的差異（`Icons/Small/`、`DrawGetImage` 回傳 `<img>`、`ControllerAddActiveArea`、畫布式 `OnlineProfile`、R129 圖層版面、`LoginDoLogin` 缺席、表情佇列缺失等）都已移除，不再提供退路。
 - **衣櫃（R132 起）**：原生衣櫃已內建角色預覽、身體部位選項與覆蓋確認，LCE 的「私人衣櫃」與「確認覆蓋」已移除，不再接管這個畫面。保留延伸衣櫃（`FBCWardrobe` 額外 72 格，與前 24 格分開保存）、圖層隱藏與直接獲得衣櫃。
-- **圖示路徑**：R132 起 `Icons/Small/` 移除、改用 `Icons/`；R133 把表情與活動圖示搬到 `Icons/Expressions/`、`Icons/Activity/`。染色政策（`features/theme/image-policy.js`）處理新舊路徑；R132 回傳 `<img>`、R133 回傳 `ImageBitmap`，兩種都要支援。
-- **表情佇列與掙扎**：採用 WCE commit `e276826`（`KittenApps/WCE`）的修正，`Player.ExpressionQueue` 刪除屬性改為設成空陣列；原生掙扎函式 `StruggleMinigameHandleExpression` 仍直接迭代佇列，因此另以 hook 正規化缺失佇列，即使表情引擎未啟用也不讓缺失佇列造成原生掙扎例外。
+- **圖示與圖片**：表情與活動圖示在 `Icons/Expressions/`、`Icons/Activity/`，染色政策見 `features/theme/image-policy.js`；`DrawGetImage` 回傳 `ImageBitmap`（尚未載入時為 `undefined`）。
+- **表情佇列**：採用 WCE commit `e276826`（`KittenApps/WCE`）的修正，`Player.ExpressionQueue` 清除時設成空陣列而不是刪除屬性。R134 的 `StruggleMinigameHandleExpression` 已自行處理缺失佇列（`?? []`），不再需要額外 hook。
+- **姿勢**：`PoseSetActive` 是正式入口，`CharacterSetActivePose` 只是轉呼叫它的棄用別名，所以 LCE 只掛 `PoseSetActive`。
+- **個人檔案頁（R134 起為 DOM 畫面）**：`social/profile.js`、`social/past-profiles.js` 只掛 `OnlineProfileLoad`／`OnlineProfileSetMode`／`OnlineProfileExit`／`OnlineProfileUnload`，輸入框 id 見 `OnlineProfile.IDs`（`online-profile-description-input`、`online-profile-owners-notes-input`）。
 - **物品 Craft 序列化（R133 起）與屬性壓縮（R134 起）**：影響 BCX 詛咒資料格式，LCE 以不看日期的同一條路處理（見 [bcx-curse-hotfix](./bcx-curse-hotfix.md)）。
 - **R134**：`ExtendedItemInit`／`ValidationSanitizeProperties` 會以 `ItemPropertiesValidate` 驗證，`layering-hide.js` 為此保留 `wceOverrideHide` 相容處理（可移除時機：`PropertyData` 補上 `wceOverrideHide` 條目後）；原生資料頁 `InformationSheet` 的重新排版見 `social/info-sheet-layout.js`。
 
@@ -81,7 +84,7 @@ npm run check:bc -- --bc-dir <BC 原始碼資料夾>
 npm run check:bc -- --bc-dir <BC 原始碼資料夾> --update
 ```
 
-- 以 AST 找出 LCE 所有掛鉤名稱：`hook`／`registerHook`／`patch`、ModSDK 原生 API、`createHook('x')('Name')` 行內形式；`for (const fn of [...]) hook(fn)` 視為「擇一」（例如 `CharacterSetActivePose`／`PoseSetActive`，BC 只會有其中一個）。
+- 以 AST 找出 LCE 所有掛鉤名稱：`hook`／`registerHook`／`patch`、ModSDK 原生 API、`createHook('x')('Name')` 行內形式；`for (const fn of [...]) hook(fn)` 視為「擇一」（BC 改名時只會有其中一個名稱存在；目前沒有程式碼使用）。
 - 三項檢查：函式是否還在、函式本體雜湊（與 ModSDK `originalHash` 相同的 CRC32）是否變動、`patchFunction` 的取代字串是否仍在函式本體（不在時 ModSDK 只會警告，功能卻靜默失效）。支援 `var X = new class {…}` 這類單例（例如 `ToastManager._process`）。
 - 結束碼：0 = 一致、1 = 有差異、2 = 用法或解析錯誤。
 - 新增或移除 hook 後請重新 `--update`；`tests/bc-compat.test.mjs` 會檢查基準是否涵蓋目前所有 hook。目前基準的 BC 版本與函式清單以 `scripts/bc-compat-baseline.json` 為準。

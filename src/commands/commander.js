@@ -50,10 +50,6 @@ function findDrawnCharacters(target, limitVisible = false) {
  */
 function openSettings() {
     try {
-        if (typeof PreferenceSubscreenExtensionsOpen !== 'function') {
-            lceChatNotify('此 BC 版本不支援直接開啟擴充設定頁。');
-            return;
-        }
         PreferenceSubscreenExtensionsOpen(LCE_EXT_KEY);
     } catch (e) {
         console.warn(LOG, '開啟設定頁失敗:', e);
@@ -384,7 +380,6 @@ const commandOwnedByWce = command => isWceLoaded() && WCE_COMMANDS.has(command.T
 /** 引起高潮（移植自 CRA）。 */
 function doOrgasm() {
     try {
-        if (typeof ActivityOrgasmStart !== 'function') { lceChatNotify('此 BC 版本不支援。'); return; }
         ActivityOrgasmRuined = false;
         ActivityOrgasmStart(Player);
     } catch (e) { console.warn(LOG, '/cum 失敗:', e); }

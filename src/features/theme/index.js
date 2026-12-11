@@ -45,24 +45,16 @@ let patched = false;
 const C = { Base: '~', Hover: '-', Disabled: '=', Active: '+', NoDraw: '!', Custom: '%', FromButton: '@' };
 const BUTTON_STATES = [C.Hover, C.Disabled, C.Base];
 
-// R132 起官方拿掉了預先裁切好的 Icons/Small/*.png，一律改用原尺寸圖示，
-// 交給 DrawButton 內建的 RectFitIntoRect 依比例縮放進按鈕框（見官方 Drawing.js DrawButton）。
+// 官方 DrawButton 會把圖示用 RectFitIntoRect 依比例縮放進按鈕框（見官方 Drawing.js DrawButton）。
 // 這裡的按鈕/上下頁鈕是自己重畫的，圖示同樣要比照官方做等比縮放，
-// 否則 R132 之後圖示會用「原始像素尺寸」直接貼上去，造成尺寸異常（過大/變形）。
+// 否則圖示會用「原始像素尺寸」直接貼上去，造成尺寸異常（過大/變形）。
 function drawButtonImageFit(image, x, y, w, h) {
     if (image == null || image === '') return;
     const pad = 2;
     const boxX = x + pad, boxY = y + pad, boxW = w - 2 * pad, boxH = h - 2 * pad;
-    if (typeof DrawGetImage !== 'function' || typeof RectMakeRect !== 'function' ||
-        typeof RectFitIntoRect !== 'function' || typeof DrawingResizeMode === 'undefined') {
-        // 保底：找不到官方縮放 API（例如舊版遊戲）時，至少強制縮放進按鈕框，避免尺寸異常
-        DrawImageResize(image, boxX, boxY, boxW, boxH);
-        return;
-    }
+    // DrawGetImage 回傳 ImageBitmap；尚未載入完成時回傳 undefined。
     const img = DrawGetImage(image);
-    // R132 回傳 <img>（未載入完成時 complete === false）；R133 回傳 ImageBitmap，
-    // 尚未載入時回傳 undefined，且 ImageBitmap 沒有 .complete。兩個版本都要能過。
-    if (!img || img.complete === false) return;
+    if (!img) return;
     const buttonRect = RectMakeRect(boxX, boxY, boxW, boxH);
     const baseImageRect = RectMakeRect(boxX, boxY, img.width, img.height);
     const [, imageRect] = RectFitIntoRect(baseImageRect, buttonRect, DrawingResizeMode.ShowFullOriginalRatio);
@@ -203,8 +195,6 @@ function installHooks() {
         const state = isDisabled ? C.Disabled : (isHovering ? C.Hover : C.Base);
         const color = C.FromButton + state + args[5];
 
-        if (typeof ControllerAddActiveArea === 'function') ControllerAddActiveArea(x, y);
-
         if (!isHovering && !isDisabled)      { DrawRect(x, y, w, h, color); DrawEmptyRect(x, y, w, h, `${C.Custom}border`, 2); }
         else if (isHovering && !isDisabled)  { DrawRect(x, y, w, h, color); DrawEmptyRect(x, y, w, h, `${C.Custom}hover`, 2); }
         else                                 { DrawRect(x, y, w, h, color); DrawEmptyRect(x, y, w, h, `${C.Custom}disabled`, 2); }
@@ -316,11 +306,6 @@ function installHooks() {
         const leftSplit = left + arrowWidth;
         const rightSplit = left + width - arrowWidth;
 
-        if (typeof ControllerAddActiveArea === 'function') {
-            ControllerAddActiveArea(left, top);
-            ControllerAddActiveArea(left + width - arrowWidth, top);
-        }
-
         MainCanvas.save();
         MainCanvas.textAlign = 'center';
         MainCanvas.beginPath();
@@ -391,7 +376,6 @@ function installHooks() {
         // 加了 ! 前綴會讓 DrawRect 直接照畫，白卡就永遠是白的、吃不到 element 色。
         // 落到預設值時 Background 本來就已是主題色（hex），再過一次 DrawRect 也只是原樣輸出，無副作用。
         DrawRect(x, y, width, height, Background);
-        if (typeof ControllerAddActiveArea === 'function') ControllerAddActiveArea(x, y);
         DrawEmptyRect(x, y, width, height, hover ? plainColors.accentHover : plainColors.accent);
         if (path !== '') DrawImageResize(path, imgX, imgY, imgW, imgH);
         DrawPreviewIcons(Icons ?? [], x, y);

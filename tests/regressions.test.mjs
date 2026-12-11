@@ -974,58 +974,85 @@ test('past profiles can be enabled after initial opt-out and retry a failed data
     assert.equal(forwarded, true);
 });
 
-test('BIO yields protection, rendering and clicks to WCE and releases prior LCE ownership', async () => {
-    let wce = true;
+// R134's profile screen is a DOM screen (OnlineProfile.IDs, OnlineProfileSetMode), not canvas draw/click hooks.
+async function bioRuntime({ wce = false, canEdit = true, features = { richOnlineProfile: false, profileEditProtect: true } } = {}) {
     const doc = documentFixture();
-    const ta = doc.createElement('textarea'); ta.id = 'DescriptionInput'; ta.readOnly = false; ta.style.display = 'none'; doc.body.appendChild(ta);
-    const rich = doc.createElement('div'); rich.id = 'bceRichOnlineProfile'; rich.textContent = 'WCE rich content'; doc.body.appendChild(rich);
-    const player = { FBC: '6', IsPlayer: () => true };
-    const rt = runtime({ globals: { document: doc, Player: player, InformationSheetSelection: player,
-        FBC_VERSION: '6', fbcSettingValue: key => key === 'richOnlineProfile' && wce,
-        DrawButton() {}, MouseIn: () => false,
-    } });
-    const settings = await rt.load('src/core/feature-settings.js');
-    settings.setFeature('richOnlineProfile', false); settings.setFeature('profileEditProtect', true);
-    const profile = await rt.load('src/features/social/profile.js'); profile.installProfile();
-    for (const name of ['OnlineProfileLoad', 'OnlineProfileRun', 'OnlineProfileClick']) {
-        assert.equal(rt.hooks.get(name)([], () => { assert.equal(player.IsPlayer(), true); return 42; }), 42);
-        assert.equal(ta.style.display, 'none'); assert.equal(ta.readOnly, false);
-        assert.equal(doc.body.classList.contains('lce-owns-bio'), false);
+    const ids = { screen: 'online-profile-screen', saveButton: 'online-profile-save-button',
+        description: 'online-profile-description-input', ownersNotes: 'online-profile-owners-notes-input' };
+    const add = (id, tag) => { const el = doc.createElement(tag); el.id = id; doc.body.appendChild(el); return el; };
+    for (const el of [add(ids.description, 'textarea'), add(ids.saveButton, 'button')]) {
+        el.before = node => el.parentElement.insertBefore(node, el);
+        el.after = node => el.parentElement.insertBefore(node, el.nextElementSibling);
     }
-    wce = false; rt.hooks.get('OnlineProfileLoad')([], () => {});
-    assert.equal(ta.readOnly, true);
-    assert.equal(doc.body.classList.contains('lce-owns-bio'), true);
-    wce = true; ta.style.display = 'none';
-    rt.hooks.get('OnlineProfileRun')([], () => { assert.equal(player.IsPlayer(), true); });
-    assert.equal(ta.style.display, 'none'); assert.equal(ta.readOnly, false);
-    assert.equal(doc.body.classList.contains('lce-owns-bio'), false);
-    assert.equal(rich.textContent, 'WCE rich content');
-});
-
-test('BIO edit button and hit area are available only for self', async () => {
-    const doc = documentFixture();
-    const ta = doc.createElement('textarea'); ta.id = 'DescriptionInput'; doc.body.appendChild(ta);
-    const player = { IsPlayer: () => true };
-    let draws = 0, clicks = 0;
-    const rt = runtime({ globals: { document: doc, Player: player, InformationSheetSelection: player,
-        DrawButton: () => draws++, MouseIn: () => true,
+    const input = doc.getElementById(ids.description); input.value = 'saved bio'; input.readOnly = !canEdit;
+    const save = doc.getElementById(ids.saveButton); save.hidden = !canEdit;
+    const player = { FBC: '6', IsPlayer: () => true };
+    const calls = { saved: [], mode: [] };
+    const state = { wce };
+    let rt;
+    rt = runtime({ globals: {
+        document: doc, Player: player, InformationSheetSelection: player, FBC_VERSION: '6',
+        fbcSettingValue: key => key === 'richOnlineProfile' && state.wce,
+        OnlineProfile: { IDs: ids, mode: 'description', canEdit: () => canEdit, description: () => 'saved bio', ownersNotes: () => '' },
+        OnlineProfileTextDescMaxLen: 10000, OnlineProfileTextOwnersNotesMaxLen: 4000,
+        ElementWrap: id => doc.getElementById(id),
+        ElementButton: { Create: (id, onClick) => { const el = doc.createElement('button'); el.id = id; el.click = onClick; return el; } },
+        OnlineProfileSetMode: mode => { calls.mode.push(mode); return rt.hooks.get('OnlineProfileSetMode')([mode], () => {}); },
+        OnlineProfileSaveDescription: text => calls.saved.push(text), CharacterSetOwnersNotes() {},
     } });
     const settings = await rt.load('src/core/feature-settings.js');
-    settings.setFeature('richOnlineProfile', false); settings.setFeature('profileEditProtect', true);
+    for (const [key, value] of Object.entries(features)) settings.setFeature(key, value);
     const profile = await rt.load('src/features/social/profile.js'); profile.installProfile();
-    rt.hooks.get('OnlineProfileLoad')([], () => {});
-    rt.hooks.get('OnlineProfileRun')([], () => {});
-    rt.hooks.get('OnlineProfileClick')([], () => clicks++);
-    assert.equal(draws, 1); assert.equal(clicks, 0); assert.equal(ta.readOnly, false);
-    assert.equal(player.IsPlayer(), true);
+    return { rt, doc, input, save, state, calls, setMode: () => rt.hooks.get('OnlineProfileSetMode')(['description'], () => {}) };
+}
+
+test('BIO protection makes the R134 input read-only until the edit button is pressed, and Exit leaves edit mode first', async () => {
+    const { rt, doc, input, save, calls, setMode } = await bioRuntime();
+    setMode();
+    assert.equal(input.readOnly, true); assert.equal(save.hidden, true);
+    assert.equal(doc.body.classList.contains('lce-owns-bio'), true);
+    const edit = doc.getElementById('lce-profile-edit');
+    assert.ok(edit, 'edit button is inserted before the save button'); assert.equal(edit.nextElementSibling, save);
+    edit.click();
+    assert.equal(input.readOnly, false); assert.equal(save.hidden, false);
+    // Exit without saving while editing: discard the edit and stay on the screen (back to the view state).
+    input.value = 'unsaved change';
+    let exited = false;
+    rt.hooks.get('OnlineProfileExit')([false], () => { exited = true; });
+    assert.equal(exited, false); assert.equal(input.value, 'saved bio'); assert.equal(input.readOnly, true);
+    // Exit from the view state falls through to BC.
+    rt.hooks.get('OnlineProfileExit')([false], () => { exited = true; });
+    assert.equal(exited, true);
+    // Saving while editing stores the current text.
+    edit.click(); input.value = 'new bio';
+    rt.hooks.get('OnlineProfileExit')([true], () => assert.fail('save must stay on the profile screen'));
+    assert.deepEqual(calls.saved, ['new bio']);
     rt.hooks.get('OnlineProfileUnload')([], () => {});
-    rt.context.InformationSheetSelection = { IsPlayer: () => false };
-    rt.hooks.get('OnlineProfileLoad')([], () => {});
-    rt.hooks.get('OnlineProfileRun')([], () => {});
-    rt.hooks.get('OnlineProfileClick')([], () => clicks++);
-    assert.equal(draws, 1); assert.equal(clicks, 1); assert.equal(ta.readOnly, true);
+    assert.equal(doc.body.classList.contains('lce-owns-bio'), false);
 });
 
+test('BIO rich view replaces the input with a read-only preview and edit mode brings the input back', async () => {
+    const { doc, input, setMode } = await bioRuntime({ features: { richOnlineProfile: true, profileEditProtect: false } });
+    setMode();
+    assert.equal(input.style.display, 'none');
+    const preview = doc.getElementById('lceRichOnlineProfile');
+    assert.ok(preview); assert.equal(preview.textContent, 'saved bio');
+    doc.getElementById('lce-profile-edit').click();
+    assert.equal(doc.getElementById('lceRichOnlineProfile'), null);
+    assert.equal(input.style.display, ''); assert.equal(input.readOnly, false);
+});
+
+test('BIO yields protection and rendering to WCE and leaves other players profiles alone', async () => {
+    const wce = await bioRuntime({ wce: true });
+    wce.setMode();
+    assert.equal(wce.doc.getElementById('lce-profile-edit'), null);
+    assert.equal(wce.input.readOnly, false); assert.equal(wce.save.hidden, false);
+    assert.equal(wce.doc.body.classList.contains('lce-owns-bio'), false);
+    const other = await bioRuntime({ canEdit: false });
+    other.setMode();
+    assert.equal(other.doc.getElementById('lce-profile-edit'), null, 'no edit button when the profile cannot be edited');
+    assert.equal(other.input.readOnly, true);
+});
 
 test('login video reveals on playback, hides on buffering, and releases resources on rejection', async () => {
     const rt = runtime({ append: { 'src/loginpage/background.js': 'export { applyVideo };' }, mocks: {
