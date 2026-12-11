@@ -32,12 +32,6 @@ export function gotoRoom(roomName) {
         return;
     }
 
-    if (typeof ServerRoomJoin !== 'function') {
-        lceChatNotify('此 BC 版本沒有 ServerRoomJoin，無法直接前往房間。');
-        CommonSetScreen('Room', 'MainHall');
-        return;
-    }
-
     // 先落到大廳畫面再送加入請求：失敗時人就停在搜尋頁，跟 BC 重登的行為一致。
     Promise.resolve(CommonSetScreen('Online', 'ChatSearch'))
         .then(() => ServerRoomJoin(roomName))

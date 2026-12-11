@@ -336,16 +336,7 @@ function doLogin() {
     // 這是 WCE 的作法（見 automaticReconnect.js）：只要密碼被寫進 BC 那組 DOM 欄位，
     // 瀏覽器就會判定「使用者剛用這組帳密登入」而跳出記住密碼的提示 —— 而且那次填值
     // 對登入本身毫無作用，LoginDoLogin 收的是參數，不是欄位值。
-    if (typeof LoginDoLogin === 'function') { LoginDoLogin(name, pass); return; }
-
-    // 退路：舊版 BC 沒有 LoginDoLogin，只能填欄位再按它的登入鈕。
-    // 這條路會跳記住密碼的提示，但總比登不進去好。
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    const bcName = document.getElementById('InputName');
-    const bcPass = document.getElementById('InputPassword');
-    if (bcName && setter) { setter.call(bcName, name); bcName.dispatchEvent(new Event('input', { bubbles: true })); }
-    if (bcPass && setter) { setter.call(bcPass, pass); bcPass.dispatchEvent(new Event('input', { bubbles: true })); }
-    document.getElementById('login-login-button')?.click();
+    LoginDoLogin(name, pass);
 }
 
 // ── 狀態列同步（讀取 BC 登入狀態） ────────────────────────────────────────

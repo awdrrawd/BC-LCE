@@ -1,31 +1,7 @@
-// Native BC R133 excerpts, checked against the local mirror on 2026-10-18.
+// Native BC R134 excerpt (Bondage-College-Mirror c7cdb4d3fe73c58426159821b8df6ff83a29f2a3).
 // Source: https://gitgud.io/BondageProjects/Bondage-College
-// Test dependencies are supplied by the harness; function bodies are unmodified.
-// Scripts/Struggle.js :: StruggleMinigameHandleExpression SHA256 1fc786f90b9eacd12a247b90ed335131de77af5d5256864370077700c933e3be
-function StruggleMinigameHandleExpression(Decrease) {
-
-	const Count = StruggleProgressStruggleCount;
-	if (!Decrease && Player.OnlineSharedSettings.ItemsAffectExpressions) {
-		// At 15 hit: Eyes angry
-		if (StruggleProgressCurrentMinigame === "Strength") {
-			if (Count >= 15) CharacterSetFacialExpression(Player, "Eyes", "Angry", 3);
-		}
-		// At 25 hit: Eyes Lewd
-		if (StruggleProgressCurrentMinigame === "Flexibility") {
-			if (Count >= 25) CharacterSetFacialExpression(Player, "Eyes", "Lewd", 3);
-		}
-		// At 25 hit: Eyes dazed
-		if (StruggleProgressCurrentMinigame === "Dexterity") {
-			if (Count >= 25) CharacterSetFacialExpression(Player, "Eyes", "Dazed", 3);
-		}
-
-		// Each click accelerates ExpressionQueue timers 1 second.
-		for (const item of Player.ExpressionQueue ?? []) {
-			item.Time += -1000;
-		}
-	}
-}
-// Screens/Character/Appearance/Appearance.js :: AppearanceRun SHA256 e517a58baebbce2a6ef514885b4a6d1f63d2ad372577e363cb1d9cd505fe064f
+// Test dependencies are supplied by the harness; the function body is unmodified.
+// Screens/Character/Appearance/Appearance.js :: AppearanceRun SHA256 557cf01f1bf7a2e3cff2e6c19eaddb18b0ad9c735ce2ee50a7b001fdbf797a9f
 function AppearanceRun() {
 
 	// Draw the background and the character twice
@@ -133,11 +109,12 @@ function AppearanceRun() {
 
 	// In cloth selection mode
 	if (CharacterAppearanceMode == "Cloth" || CharacterAppearanceMode === "Permissions") {
+		const inventory = AppearanceInventoryBuild();
 		// Prepares a 3x3 square of clothes to present all the possible options
 		let X = 1250;
 		let Y = 125;
-		for (let I = DialogInventoryOffset; (I < DialogInventory.length) && (I < DialogInventoryOffset + CharacterAppearanceNumClothPerPage); I++) {
-			const Item = DialogInventory[I];
+		for (let I = DialogInventoryOffset; (I < inventory.length) && (I < DialogInventoryOffset + CharacterAppearanceNumClothPerPage); I++) {
+			const Item = inventory[I];
 			const Hover = MouseIn(X, Y, 225, 275) && !CommonIsMobile;
 			const Background = AppearanceGetPreviewImageColor(C, Item, Hover);
 
@@ -151,7 +128,6 @@ function AppearanceRun() {
 				DrawItemPreview(Item, Player, X, Y, { Hover: true, Background });
 			}
 
-			ControllerAddActiveArea(X, Y);
 			X = X + 250;
 			if (X > 1800) {
 				X = 1250;

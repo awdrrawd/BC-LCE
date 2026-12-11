@@ -41,10 +41,6 @@
       "hash": "B2E96794",
       "file": "Scripts/Character.js"
     },
-    "CharacterSetActivePose": {
-      "hash": "566A14D7",
-      "file": "Scripts/Character.js"
-    },
     "CharacterSetFacialExpression": {
       "hash": "F0749860",
       "file": "Scripts/Character.js"
@@ -79,10 +75,6 @@
     },
     "ChatRoomGenerateChatRoomChatMessage": {
       "hash": "DBFC6D08",
-      "file": "Screens/Online/ChatRoom/ChatRoom.js"
-    },
-    "ChatRoomHideElements": {
-      "hash": "5FADB155",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomInputResize": {
@@ -431,10 +423,6 @@
     },
     "StruggleLockPickDraw": {
       "hash": "FF939806",
-      "file": "Scripts/Struggle.js"
-    },
-    "StruggleMinigameHandleExpression": {
-      "hash": "CA21D859",
       "file": "Scripts/Struggle.js"
     },
     "StruggleMinigameStop": {

@@ -367,7 +367,7 @@ export const getExpressionQueue = () => deepCopy(queue);
  */
 export function getExpressionHookOrder() {
     const info = bcModSdk.getPatchingInfo();
-    return ['CharacterSetFacialExpression', 'CharacterSetActivePose', 'PoseSetActive']
+    return ['CharacterSetFacialExpression', 'PoseSetActive']
         .reduce((a, fn) => { a[fn] = info.get(fn)?.hookedByMods ?? []; return a; }, {});
 }
 
@@ -731,14 +731,6 @@ function customArousalExpression() {
  *     下一幀又寫回去，兩邊無限互踢。這裡通知引擎「這個部位已被清掉」。
  */
 function installExpressionIntegration() {
-    // WCE e276826: older clients/plugins can leave this absent. Beta3 still
-    // iterates it without a guard; preserve existing timed events when present.
-    hook('StruggleMinigameHandleExpression', 10, (args, next) => {
-        if (typeof Player !== 'undefined' && Player && !Array.isArray(Player.ExpressionQueue)) {
-            Player.ExpressionQueue = [];
-        }
-        return next(args);
-    });
     // 偵測「不是引擎送的」表情／外觀封包。與本機不一致就記為伺服器端已過期，引擎下一輪補送。
     //   • ChatRoomCharacterExpressionUpdate：單一群組的值
     //   • ChatRoomCharacterUpdate：整份外觀快照（帶 Property.Expression），快照過期時同樣會蓋掉別人看到的臉
@@ -867,17 +859,16 @@ export function installExpressions() {
     // 玩家手動改姿勢 → 記成手動覆寫。
     // 少了這段，引擎每 250ms 會把 ActivePose 打回預設的 BaseUpper/BaseLower，姿勢根本改不動。
     // 優先權見 ENGINE_HOOK_PRIORITY 的說明，勿調高。
-    for (const poseFunc of ['CharacterSetActivePose', 'PoseSetActive']) {
-        hook(poseFunc, ENGINE_HOOK_PRIORITY, (args, next) => {
-            const [C, Pose] = args;
-            if (!isCharacter(C) || (!isStringOrStringArray(Pose) && Pose !== null) || !C.IsPlayer() || !canUseExpressionEngine()) {
-                return next(args);
-            }
-            const p = !Pose || (Array.isArray(Pose) && Pose.every(pp => !pp)) ? ['BaseUpper', 'BaseLower'] : [Pose];
-            pushEvent({ Type: MANUAL_EVT, Duration: -1, Poses: [{ Pose: p, Duration: -1 }] });
-            return customArousalExpression();
-        });
-    }
+    // CharacterSetActivePose 只是 PoseSetActive 的棄用別名（R134 內部直接轉呼叫），只需掛 PoseSetActive。
+    hook('PoseSetActive', ENGINE_HOOK_PRIORITY, (args, next) => {
+        const [C, Pose] = args;
+        if (!isCharacter(C) || (!isStringOrStringArray(Pose) && Pose !== null) || !C.IsPlayer() || !canUseExpressionEngine()) {
+            return next(args);
+        }
+        const p = !Pose || (Array.isArray(Pose) && Pose.every(pp => !pp)) ? ['BaseUpper', 'BaseLower'] : [Pose];
+        pushEvent({ Type: MANUAL_EVT, Duration: -1, Poses: [{ Pose: p, Duration: -1 }] });
+        return customArousalExpression();
+    });
 
     // 掙扎結束 → 清掉遊戲計時類表情
     hook('StruggleMinigameStop', 5, (args, next) => {

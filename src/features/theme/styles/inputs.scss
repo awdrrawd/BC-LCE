@@ -28,7 +28,8 @@ input:focus {
  * BIO 檢視與編輯使用相同背景、文字色，編輯僅亮起邊框。富文本可能由 LCE 或 WCE 建立；
  * WCE 使用行內樣式，需以 !important 覆蓋。這些規則隨主題關閉一起移除。
  */
-#DescriptionInput {
+#online-profile-description-input,
+#online-profile-owners-notes-input {
   background: var(--lce-element);
   color: var(--lce-text);
   border: min(0.2vh, 0.1vw) solid var(--lce-accent);
@@ -47,7 +48,8 @@ input:focus {
   text-decoration: underline;
 }
 
-#DescriptionInput:not(:read-only) {
+#online-profile-description-input:not(:read-only),
+#online-profile-owners-notes-input:not(:read-only) {
   border-color: var(--lce-accent);
   box-shadow: 0 0 4px var(--lce-accent), 0 0 12px var(--lce-accent);
 }

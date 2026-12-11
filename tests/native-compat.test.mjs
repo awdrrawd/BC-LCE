@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { runtime } from './helpers/runtime.mjs';
 
-const nativeSource = fs.readFileSync(new URL('./fixtures/native-r133-runtime.txt', import.meta.url), 'utf8');
+const nativeSource = fs.readFileSync(new URL('./fixtures/native-r134-runtime.txt', import.meta.url), 'utf8');
 
 async function wardrobeRuntime() {
     const screens = [], player = { MemberNumber: 1, IsPlayer: () => true };
@@ -37,22 +37,15 @@ test('extended wardrobe keeps extra slots separate and native first 24 intact', 
     assert.equal(player.Wardrobe[95][0].Name, '95');
 });
 
-test('WCE expression reset fix and native R133 struggle tolerate an absent queue', async () => {
+test('expression queue reset leaves an empty array instead of deleting it (WCE e276826)', async () => {
     const player = { MemberNumber: 1, ExpressionQueue: [{ Time: 5000 }], OnlineSharedSettings: { ItemsAffectExpressions: true } };
-    const rt = runtime({ globals: { Player: player, CurrentScreen: 'Login', StruggleProgressStruggleCount: 1,
-        StruggleProgressCurrentMinigame: 'Strength', CharacterSetFacialExpression() {}, addEventListener() {},
+    const rt = runtime({ globals: { Player: player, CurrentScreen: 'Login', CharacterSetFacialExpression() {}, addEventListener() {},
     }, append: { 'src/features/expressions/index.js': 'export const testReset = () => resetExpressionQueue([MANUAL_EVT]);' } });
-    vm.runInContext(nativeSource, rt.context);
     const mod = await rt.load('src/features/expressions/index.js'); mod.installExpressions();
     mod.testReset(); assert.ok(Array.isArray(player.ExpressionQueue)); assert.equal(player.ExpressionQueue.length, 0);
-    delete player.ExpressionQueue;
-    const call = () => rt.hooks.get('StruggleMinigameHandleExpression')([false], args => rt.context.StruggleMinigameHandleExpression(...args));
-    call(); assert.ok(Array.isArray(player.ExpressionQueue));
-    const events = [{ Time: 5000 }]; player.ExpressionQueue = events;
-    call(); assert.equal(player.ExpressionQueue, events); assert.equal(events[0].Time, 4000);
 });
 
-test('AppearanceRun theme patch targets match and remain syntactically valid on native R133', () => {
+test('AppearanceRun theme patch targets match and remain syntactically valid on native R134', () => {
     const source = fs.readFileSync('src/features/theme/index.js', 'utf8');
     const patches = new Map();
     vm.runInNewContext(source.slice(source.indexOf('function installPatches()')) + '\ninstallPatches();', {

@@ -127,8 +127,8 @@ npm run check:i18n
 
 - 測試以 Node VM 載入實際模組，模擬 BC、DOM、socket 和 IndexedDB，涵蓋設定交易、非同步競態、信任來源、hook 還原與卸載。**不能取代**實際 BC、手機操作與其他插件並存時的驗收；仍需實機驗收的項目列在 [未完工作](./unfinished-work.md)。
 - 聊天房間標記與指令按鈕以 `createElement`、`dataset`、`textContent` 建立，提示框也用 `textContent`，不重新解析 `innerHTML`（`tests/chat-buttons.test.mjs`）。關閉 `commandButtons` 時只在狀態切換時還原自己建立的按鈕，不每 500ms 掃描全部訊息；獨立的 Chat TtoB 啟用時由它負責轉換，LCE 略過對方建立的節點。
-- `tests/native-compat.test.mjs` 使用 `tests/fixtures/native-r133-runtime.txt`（BC R133 原生函式摘錄，檔頭記錄來源與 SHA256），只保留目前實際執行的掙扎與 `AppearanceRun` 函式。
+- `tests/native-compat.test.mjs` 使用 `tests/fixtures/native-r134-runtime.txt`（BC R134 原生函式摘錄，檔頭記錄來源與 SHA256），只保留 `AppearanceRun`，用來驗證主題 patch 的替換字串仍存在於原生函式。
 - 動畫測試的假計時器在執行排程時一併推進 `Date.now()`，避免發送間隔判斷空轉。
-- R132 `HTMLImageElement` 與舊圖示路徑的案例是明確的向後相容契約，不因名稱舊就刪除。
+- LCE 只支援目前的 BC 版本（見 [相容性](./compatibility.md)）：BC 不會退版，不再為舊版 BC 保留分支。BC 改版時以 `npm run check:bc` 發現差異並直接跟進，不新增舊版退路。
 - `tests/architecture-page.test.mjs` 檢查互動架構圖引用的檔案都存在、頁面不使用 `innerHTML`、沒有會在 Pages 上 404 的相對連結，且建置會輸出該頁面。
 - 測試項目數以 `npm test` 的執行結果為準，文件不記錄數字。

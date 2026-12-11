@@ -18,9 +18,8 @@ const CACHE_CLEAR_INTERVAL = 60 * 60 * 1000;
  */
 function reloadTextures() {
     try {
-        // 新版 BC：貼圖放在 GLDrawImageCache（ImageCache），GLDrawResetCanvas 會
+        // 貼圖放在 GLDrawImageCache（ImageCache），GLDrawResetCanvas 會
         // 把舊貼圖全部 unload、重建 canvas 與新的快取，並重畫畫面上的角色。
-        // （舊版的 GL.textureCache 已不存在。）
         if (typeof GLDrawCanvas !== 'undefined' && GLDrawCanvas && typeof GLDrawResetCanvas === 'function') {
             GLDrawResetCanvas();
         }
