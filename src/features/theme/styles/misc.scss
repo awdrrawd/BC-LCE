@@ -55,6 +55,17 @@
 
 /* #endregion InformationSheet */
 
+/* #region OnlineProfile */
+
+/* R134 在 online-profile.css 以 ID 選擇器把標題群組寫死為 black（深色主題下看不見），
+   h1 只繼承它，所以改群組本身；h1 一併列出以防日後 BC 直接對 h1 上色。 */
+#online-profile-screen-hgroup,
+#online-profile-screen-h1 {
+  color: var(--lce-text);
+}
+
+/* #endregion OnlineProfile */
+
 /* #region Title */
 
 #title-subscreen-h1,
