@@ -389,6 +389,8 @@
     "s_layeringHide": "Masquage de couches configurable (BETA)",
     "sd_layeringHide": "Dans le menu de superposition natif, ajoute des cases à cocher aux objets qui masquent d'autres emplacements, pour choisir exactement lesquels ils masquent. Visible par les autres utilisateurs WCE/LCE.",
     "layeringHide_header": "[LCE] Configurer le masquage de couches",
+    "layeringHide_tab": "Masquer",
+    "layeringHide_empty": "Cet objet n'a aucun emplacement masquable.",
     "s_grantWardrobe": "Octroyer la garde-robe",
     "sd_grantWardrobe": "Octroie immédiatement la garde-robe de la salle privée.",
     "s_grantWardrobe_btn": "Octroyer",

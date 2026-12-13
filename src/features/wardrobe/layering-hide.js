@@ -63,6 +63,11 @@ const HIDE_CONTENT_CSS = `
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+#layering-wce-hide-div .layering-wce-hide-empty {
+    margin: 0;
+    color: #fff;
+    overflow-wrap: anywhere;
 }`;
 
 /** 依設定注入/移除隱藏分頁的內容樣式。 */
@@ -151,8 +156,8 @@ export function installLayeringHide() {
             applyLayeringStyle();
             if (!lceOwnsLayeringHide() || CurrentScreen === 'Crafting') return ret;
             if (!Layering?.Character?.IsPlayer?.() && !Layering?.Character?.BCECapabilities?.includes(CAP)) return ret;
-            const defaultItemHide = [...new Set([...(Layering.Asset?.Hide || []), ...(Layering.Item?.Property?.Hide || [])])];
-            if (defaultItemHide.length === 0) return ret;
+            // 不論該道具有沒有可隱藏的部位，Hide 分頁一律建立；沒有項目時分頁內改顯示提示文字（見 hideTabContents）。
+            const getDefaultItemHide = () => [...new Set([...(Layering.Asset?.Hide || []), ...(Layering.Item?.Property?.Hide || [])])];
 
             const root = document.getElementById(Layering.ID.root);
             if (!root) return ret;
@@ -164,7 +169,7 @@ export function installLayeringHide() {
                     ?.querySelectorAll("input[type='checkbox']:checked");
                 Layering.Item.Property ??= {};
                 Layering.Item.Property[HIDE_PROP] = Array.from(checked ?? []).map(inp => inp.value);
-                if (defaultItemHide.length === Layering.Item.Property[HIDE_PROP].length) {
+                if (getDefaultItemHide().length === Layering.Item.Property[HIDE_PROP].length) {
                     delete Layering.Item.Property[HIDE_PROP];
                 }
                 Layering._CharacterRefresh(Layering.Character, false, false);
@@ -190,7 +195,19 @@ export function installLayeringHide() {
                 container.appendChild(hideTabContents());
             };
             hideTabContents = () => {
+                const defaultItemHide = getDefaultItemHide();
                 const overrideItemHide = Layering.Item?.Property?.[HIDE_PROP] || defaultItemHide;
+                // 有可隱藏項目 → 勾選框清單；沒有 → 提示文字（分頁本身仍然存在）。
+                const body = defaultItemHide.length === 0
+                    ? { tag: 'p', classList: ['layering-wce-hide-empty'], children: [T('layeringHide_empty')] }
+                    : {
+                        tag: 'fieldset',
+                        classList: ['layering-layer-inner-grid'],
+                        children: [
+                            { tag: 'legend', children: ['Layers'] },
+                            ...defaultItemHide.map(h => makePair(h, overrideItemHide)),
+                        ],
+                    };
                 const content = ElementCreate({
                     tag: 'fieldset',
                     attributes: {
@@ -199,14 +216,7 @@ export function installLayeringHide() {
                     },
                     children: [
                         { tag: 'h2', attributes: { id: 'layering-hide-header' }, children: [T('layeringHide_header')] },
-                        {
-                            tag: 'fieldset',
-                            classList: ['layering-layer-inner-grid'],
-                            children: [
-                                { tag: 'legend', children: ['Layers'] },
-                                ...defaultItemHide.map(h => makePair(h, overrideItemHide)),
-                            ],
-                        },
+                        body,
                     ],
                 });
                 return content;
@@ -227,7 +237,7 @@ export function installLayeringHide() {
                 { ariaChecked: Layering.activeTab === 'lce-hide', role: 'menuitemradio' }
             );
             button.classList.add('layering-tab-button');
-            button.innerText = 'Hide';
+            button.innerText = T('layeringHide_tab');
             rotateTab.after(button);
             if (Layering.activeTab === 'lce-hide') buildHideContent();
         } catch (e) { console.warn(LOG, 'layeringHide UI 建立失敗:', e); }

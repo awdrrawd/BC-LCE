@@ -389,6 +389,8 @@
     "s_layeringHide": "Konfigurierbares Ebenen-Verstecken (BETA)",
     "sd_layeringHide": "Fügt im nativen Layering-Menü Kontrollkästchen zu Gegenständen hinzu, die andere Slots verdecken, damit du genau wählst, welche sie verdecken. Für andere WCE/LCE-Nutzer sichtbar.",
     "layeringHide_header": "[LCE] Ebenen-Verstecken konfigurieren",
+    "layeringHide_tab": "Verstecken",
+    "layeringHide_empty": "Dieser Gegenstand hat keine versteckbaren Slots.",
     "s_grantWardrobe": "Kleiderschrank freischalten",
     "sd_grantWardrobe": "Schaltet den Kleiderschrank des Privatraums sofort frei.",
     "s_grantWardrobe_btn": "Freischalten",
