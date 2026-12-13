@@ -643,14 +643,21 @@ export const DEFAULT_FEATURE_SETTINGS = {
         label: 's_regionSwitch', desc: 'sd_regionSwitch',
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('regionSwitch'),
     },
-    // 隱藏興奮條（含掛在 DrawArousalMeter 上的第三方 HUD）於衣櫃/檔案/對話框（見 features/hidden-arousal.js）。預設關閉。
-    hideArousalMeter: {
-        label: 's_hideArousalMeter', desc: 'sd_hideArousalMeter',
-        type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('hideArousalMeter'),
+    // 資料頁分頁列新增「插件」分頁：查詢並列出對方的插件清單（見 features/social/addon-query.js）。
+    // 分頁列由 profileLegacyUI 產生，所以兩個都開才會出現。預設關閉。
+    profileAddonQuery: {
+        label: 's_profileAddonQuery', desc: 'sd_profileAddonQuery',
+        type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('profileAddonQuery'),
     },
     // 註：指令系統（/lce、/w、/beep…）沒有開關 —— 它是必要功能，一律啟用。
 
     // ───────────────────────── hotfix 熱修 ─────────────────────────
+    // 這一頁不只放 BCX 熱修，所以頁面第一列留給其他熱修／修正項（版面座標見 settings-page.js 的 settingLayouts）。
+    // 隱藏興奮條（含掛在 DrawArousalMeter 上的第三方 HUD）於衣櫃/檔案/對話框（見 features/hidden-arousal.js）。預設關閉。
+    hideArousalMeter: {
+        label: 's_hideArousalMeter', desc: 'sd_hideArousalMeter',
+        type: 'checkbox', value: false, category: 'hotfix', disabled: () => false, sideEffects: logChange('hideArousalMeter'),
+    },
     // 檢測永遠可用；熱修與遠端修復按鈕各自獨立。
     bcxCurseHotfixCheck: {
         label: 's_bcxCurseHotfixCheck', desc: 'sd_bcxCurseHotfixCheck',

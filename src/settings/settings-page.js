@@ -29,6 +29,9 @@ const ITEM_H = 65;
 const Y_INC = 81;
 const SEL_OFFSET = 900;   // select / input / bar / action 控制項起始 X
 const SEL_WIDTH = 340;
+const HOTFIX_BCX_SHIFT = 80;   // BCX 組沒有勾選箱，整組右移一個勾選箱的寬度（65）再多 15 讓文字對齊
+// 「BCX 詛咒修復」文字列（點下去變紅、顯示說明）：與 BCX 組一起右移、位於第二列。
+const HOTFIX_TITLE_RECT = [300 + HOTFIX_BCX_SHIFT, Y_START + Y_INC, 420, ITEM_H];
 const HOME_COLUMNS = [300, 800, 1300];
 const HOME_ITEMS_PER_COLUMN = 8;
 const PANEL_CATEGORIES = new Set(['ui', 'theme', 'immersion', 'animal']);
@@ -105,9 +108,17 @@ function visibleSettings() {
 function settingLayouts() {
     const entries = visibleSettings();
     if (currentCategory === 'hotfix') {
-        const positions = { bcxCurseHotfixCheck: [750, Y_START, 300], bcxCurseHotfix: [360, Y_START + Y_INC, 400], bcxCurseHotfixSub: [800, Y_START + Y_INC, 800] };
+        // 第一列：一般熱修項（左勾選箱＋右標題，x=300）。BCX 這組沒有勾選箱，整組往右 HOTFIX_BCX_SHIFT、往下一列，
+        // 讓它的標題與下方有勾選箱的項目文字對齊。
+        const dx = HOTFIX_BCX_SHIFT;
+        const positions = {
+            hideArousalMeter: [300, Y_START, 700],
+            bcxCurseHotfixCheck: [750 + dx, Y_START + Y_INC, 300],
+            bcxCurseHotfix: [360 + dx, Y_START + 2 * Y_INC, 400],
+            bcxCurseHotfixSub: [800 + dx, Y_START + 2 * Y_INC, 800],
+        };
         return entries.map((entry, index) => {
-            const [x, y, width] = positions[entry[0]] || [300, Y_START + (index + 1) * Y_INC, 1200];
+            const [x, y, width] = positions[entry[0]] || [300, Y_START + (index + 3) * Y_INC, 1200];
             return { entry, x, y, width, controlX: SEL_OFFSET, controlW: SEL_WIDTH };
         });
     }
@@ -426,7 +437,12 @@ function run() {
         DrawText(T('lce_click_hint'), 300, 190, 'Gray', 'Silver');
     }
 
-    if (currentCategory === 'hotfix') DrawTextFit(T('hf_title'), 300, Y_START + ITEM_H / 2, 420, 'Black');
+    if (currentCategory === 'hotfix') {
+        // 跟隱藏興奮條那列一樣：純文字、懸停有底色、點下去變紅並在下方顯示說明（不畫按鈕外框）
+        const [tx, ty, tw, th] = HOTFIX_TITLE_RECT;
+        if (MouseIn(tx, ty, tw, th)) drawHoverOverlay(tx - 4, ty - 2, tw + 8, th + 4);
+        DrawTextFit(T('hf_title'), tx, ty + th / 2, tw, currentSetting === 'bcxCurseTitle' ? 'Red' : 'Black', 'Gray');
+    }
 
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
@@ -480,7 +496,7 @@ function run() {
 
     // 描述說明框。左緣從 300 移到 200、寬度補回 100 讓右緣仍停在 1900 ——
     // 說明文字是靠 DrawTextFit 縮字來塞進框裡的，框愈窄字就被壓得愈小愈難讀。
-    if (currentCategory === 'hotfix' && (!currentSetting || currentSetting === 'bcxCurseTitle')) {
+    if (currentCategory === 'hotfix' && currentSetting === 'bcxCurseTitle') {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('hf_description'));
     } else if (currentCategory === 'animal' && animalHintOpen) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('animal_preview_none'));
@@ -497,7 +513,7 @@ function run() {
 
 function click() {
     if (isCurseDialogOpen()) return;
-    if (currentCategory === 'hotfix' && MouseIn(300, Y_START, 420, ITEM_H)) { currentSetting = 'bcxCurseTitle'; return; }
+    if (currentCategory === 'hotfix' && MouseIn(...HOTFIX_TITLE_RECT)) { currentSetting = 'bcxCurseTitle'; return; }
     closeSettingDropdown();
     animalHintOpen = false;   // 任何其他點擊都收起「i」的說明
     if (MouseIn(...HEADER_RECTS.exit)) {
