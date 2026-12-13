@@ -67,6 +67,7 @@ const HIDE_CONTENT_CSS = `
 #layering-wce-hide-div .layering-wce-hide-empty {
     margin: 0;
     color: #fff;
+    text-align: center;
     overflow-wrap: anywhere;
 }`;
 

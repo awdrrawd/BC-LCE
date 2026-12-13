@@ -31,6 +31,9 @@ async function setup() {
                 category: () => currentCategory,
                 key: (e) => keyHandler(e),
                 wheel: (e) => onGlobalWheel(e),
+                click: () => click(),
+                currentSetting: () => currentSetting,
+                hotfixTitleRect: () => HOTFIX_TITLE_RECT,
             };
         ` },
     });
@@ -149,16 +152,38 @@ test('animal rows and tabs stay left of the preview block (right edge ≤ 1460)'
 });
 
 
-test('hotfix layout has an independent check and two indented switches; Escape leaves modal in control', async () => {
+test('hotfix page: arousal-meter row first at X300, BCX group one row lower and +80px right, Escape leaves modal in control', async () => {
     const { rt, t } = await setup();
     const rows = t.layouts('hotfix', 0);
-    assert.deepEqual(Array.from(rows, row => row.entry[0]), ['bcxCurseHotfixCheck', 'bcxCurseHotfix', 'bcxCurseHotfixSub']);
-    assert.equal(rows[0].entry[1].disabled({}), false);
-    assert.equal(rows[1].y, rows[2].y);
-    assert.ok(rows[1].y > rows[0].y);
-    assert.ok(rows[1].x + rows[1].width <= rows[2].x);
+    assert.deepEqual(Array.from(rows, row => row.entry[0]), ['hideArousalMeter', 'bcxCurseHotfixCheck', 'bcxCurseHotfix', 'bcxCurseHotfixSub']);
+    const [meter, check, hotfix, sub] = rows;
+    // 興奮條：BCX 原本的位置（第一列），左勾選箱、右標題
+    assert.deepEqual([meter.x, meter.y], [300, 225]);
+    assert.equal(meter.entry[1].type, 'checkbox');
+    // BCX 組：沒有勾選箱，整組 X +80、往下一列（原 750 / 360 / 800 → 830 / 440 / 880）
+    assert.deepEqual([check.x, check.y], [830, 306]);
+    assert.deepEqual([hotfix.x, hotfix.y], [440, 387]);
+    assert.deepEqual([sub.x, sub.y], [880, 387]);
+    assert.equal(check.entry[1].disabled({}), false);
+    assert.ok(hotfix.x + hotfix.width <= sub.x);
+    assert.ok(sub.x + sub.width <= 1900);
+    assert.ok(meter.y + 65 < check.y, 'first row does not overlap the BCX row');
+    // 「BCX 詛咒修復」按鈕與 BCX 組同列、同樣右移 80，且不壓到檢查按鈕
+    const [tx, ty, tw] = Array.from(t.hotfixTitleRect());
+    assert.deepEqual([tx, ty], [380, 306]);
+    assert.ok(tx + tw < check.x);
     const dialog = rt.document.createElement('div'); dialog.id = 'lce-curse-dialog'; rt.document.body.append(dialog);
     const event = keyEvent('Escape'); t.key(event);
     assert.equal(t.category(), 'hotfix');
     assert.equal(event.stopped, false, 'Escape must reach the dialog, not navigate behind it');
+});
+
+test('hotfix page: clicking the BCX button selects it (description shows only after the click)', async () => {
+    const { state, t } = await setup();
+    t.setCategory('hotfix');
+    assert.equal(t.currentSetting(), '');
+    const [x, y, w, h] = Array.from(t.hotfixTitleRect());
+    state.mouse.x = x + w / 2; state.mouse.y = y + h / 2;
+    t.click();
+    assert.equal(t.currentSetting(), 'bcxCurseTitle');
 });
