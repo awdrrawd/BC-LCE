@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { runtime, Element } from './helpers/runtime.mjs';
 
 async function setup({ self = true, capable = false, hide = [], propertyHide = [] } = {}) {
+    const styles = [];
     const character = { IsPlayer: () => self, BCECapabilities: capable ? ['layeringHide'] : [] };
     const layering = { Character: character, Asset: { Hide: hide }, Item: { Property: { Hide: propertyHide } }, ID: { root: 'layering' }, _CharacterRefresh() {} };
     const rt = runtime({
@@ -10,7 +11,7 @@ async function setup({ self = true, capable = false, hide = [], propertyHide = [
         mocks: {
             'src/core/feature-settings.js': { getFeature: () => true },
             'src/core/wce-compat.js': { isWceFeatureEnabled: () => false, shouldLceHandle: () => true },
-            'src/core/util.js': { injectStyle() {}, removeStyle() {} },
+            'src/core/util.js': { injectStyle(id, css) { styles.push(css); }, removeStyle() {} },
         },
     });
     const create = options => {
@@ -46,7 +47,7 @@ async function setup({ self = true, capable = false, hide = [], propertyHide = [
     rt.document.body.append(root);
     (await rt.load('src/features/wardrobe/layering-hide.js')).installLayeringHide();
     await rt.hooks.get('Layering.Load')([], async () => {});
-    return { rt, root, layering };
+    return { rt, root, layering, styles };
 }
 
 test('R133 self layering adds a Hide tab for property-based hiding without a remote capability', async () => {
@@ -65,13 +66,39 @@ test('hide choices combine asset and property slots without duplicates', async (
     assert.deepEqual(root.querySelectorAll('input').map(input => input.value), ['Bra', 'Panties']);
 });
 
-test('other characters still require capabilities and non-hiding items have no Hide tab', async () => {
-    for (const options of [{ self: false, hide: ['Bra'] }, {}]) {
-        const { root } = await setup(options);
-        assert.equal(root.querySelector('#layering-tab-lce-hide'), null);
-    }
-    const { root } = await setup({ self: false, capable: true, hide: ['Bra'] });
-    assert.ok(root.querySelector('#layering-tab-lce-hide'));
+test('other characters still require capabilities before a Hide tab is offered', async () => {
+    const { root } = await setup({ self: false, hide: ['Bra'] });
+    assert.equal(root.querySelector('#layering-tab-lce-hide'), null);
+    const { root: capableRoot } = await setup({ self: false, capable: true, hide: ['Bra'] });
+    assert.ok(capableRoot.querySelector('#layering-tab-lce-hide'));
+});
+
+test('items without hideable slots still get a Hide tab that shows the empty notice', async () => {
+    const { rt, root } = await setup();
+    const tab = root.querySelector('#layering-tab-lce-hide');
+    assert.ok(tab, 'Hide tab must exist even when the item hides nothing');
+    assert.equal(tab.innerText, 'layeringHide_tab', 'tab label goes through T() (harness T returns the key)');
+    tab.click();
+    assert.equal(root.querySelectorAll('input').length, 0);
+    assert.equal(root.querySelectorAll('.layering-wce-hide-empty').length, 1);
+    const contents = rt.hooks.get('Layering._GetTabContents')(['lce-hide'], () => { throw Error('unknown native tab'); });
+    assert.equal(contents.length, 1);
+    assert.equal(contents[0].querySelectorAll('input').length, 0);
+    assert.equal(contents[0].querySelectorAll('.layering-wce-hide-empty').length, 1);
+    assert.deepEqual(rt.warnings, []);
+});
+
+test('empty notice is styled white so it stays readable on the dark layering menu', async () => {
+    const { styles } = await setup();
+    const css = styles.join('\n');
+    assert.match(css, /\.layering-wce-hide-empty\s*\{[^}]*color:\s*#fff/);
+});
+
+test('items with hideable slots show checkboxes and no empty notice', async () => {
+    const { root } = await setup({ hide: ['Bra'] });
+    root.querySelector('#layering-tab-lce-hide').click();
+    assert.equal(root.querySelectorAll('input').length, 1);
+    assert.equal(root.querySelectorAll('.layering-wce-hide-empty').length, 0);
 });
 
 test('R134: ItemPropertiesValidate 洗掉 wceOverrideHide 後，合法的值會被還原；非法內容不還原', async () => {
@@ -91,4 +118,14 @@ test('R134: ItemPropertiesValidate 洗掉 wceOverrideHide 後，合法的值會�
     // 驗證已保留該欄位時不覆寫
     ret = validate([{ wceOverrideHide: ['Bra'] }], () => ({ value: { wceOverrideHide: ['Panties'] } }));
     assert.deepEqual(ret.value.wceOverrideHide, ['Panties']);
+});
+
+test('Hide tab label and empty notice exist in every translation', async () => {
+    const fs = await import('node:fs');
+    for (const lang of ['CN', 'DE', 'EN', 'FR', 'RU', 'TW', 'UA']) {
+        const table = JSON.parse(fs.readFileSync(`Translation/${lang}.json`, 'utf8'));
+        for (const key of ['layeringHide_tab', 'layeringHide_empty']) {
+            assert.ok(typeof table[key] === 'string' && table[key].length > 0, `${lang} missing ${key}`);
+        }
+    }
 });

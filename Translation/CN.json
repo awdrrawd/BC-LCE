@@ -389,6 +389,8 @@
     "s_layeringHide": "图层隐藏设置（BETA）",
     "sd_layeringHide": "在原生“分层”菜单里，为会遮住其他部位的物品加上复选框，自定义它到底要遮住哪些部位。其他 WCE/LCE 用户也能看到效果。",
     "layeringHide_header": "[LCE] 配置图层隐藏",
+    "layeringHide_tab": "隐藏",
+    "layeringHide_empty": "该道具没有可隐藏项目",
     "s_grantWardrobe": "直接获得衣橱",
     "sd_grantWardrobe": "执行后直接取得私人房间衣橱。",
     "s_grantWardrobe_btn": "获得衣橱",

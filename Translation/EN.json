@@ -436,6 +436,8 @@
     "s_layeringHide": "Configurable layer hiding (BETA)",
     "sd_layeringHide": "In the native Layering menu, add checkboxes to items that hide other slots, letting you choose exactly which slots they hide. Visible to other WCE/LCE users.",
     "layeringHide_header": "[LCE] Configure layer hiding",
+    "layeringHide_tab": "Hide",
+    "layeringHide_empty": "This item has no hideable slots.",
     "s_grantWardrobe": "Grant wardrobe",
     "sd_grantWardrobe": "Grants the private room wardrobe immediately.",
     "s_grantWardrobe_btn": "Grant",
