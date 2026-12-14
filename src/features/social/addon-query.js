@@ -31,6 +31,22 @@ function cleanMods(list) {
         }));
 }
 
+/** 角色是否在目前的聊天室內（自己不算「別人」，另有本地路徑）。 */
+export function isInSameRoom(character) {
+    const memberNumber = character?.MemberNumber;
+    if (memberNumber == null) return false;
+    return typeof ServerPlayerIsInChatRoom === 'function' && !!ServerPlayerIsInChatRoom()
+        && Array.isArray(ChatRoomCharacter) && ChatRoomCharacter.some(c => c.MemberNumber === memberNumber);
+}
+
+/** 資料頁「插件」分頁要不要顯示：自己一律可看（讀本地清單）；別人必須與你在同一個聊天室。 */
+export function canShowAddonsTab(character) {
+    const memberNumber = character?.MemberNumber;
+    if (memberNumber == null) return false;
+    if (typeof Player !== 'undefined' && memberNumber === Player.MemberNumber) return true;
+    return isInSameRoom(character);
+}
+
 /**
  * 查詢角色的插件清單。永遠 resolve（不 reject），status：
  *   ok / declined / error / timeout / not-in-room
@@ -48,9 +64,7 @@ export function queryAddons(character, timeoutMs = QUERY_TIMEOUT_MS) {
             return;
         }
 
-        const inRoom = typeof ServerPlayerIsInChatRoom === 'function' && ServerPlayerIsInChatRoom()
-            && Array.isArray(ChatRoomCharacter) && ChatRoomCharacter.some(c => c.MemberNumber === memberNumber);
-        if (!inRoom) { resolve({ status: 'not-in-room' }); return; }
+        if (!isInSameRoom(character)) { resolve({ status: 'not-in-room' }); return; }
 
         const requestId = newRequestId();
         let timeoutId = null;

@@ -643,8 +643,16 @@ export const DEFAULT_FEATURE_SETTINGS = {
         label: 's_regionSwitch', desc: 'sd_regionSwitch',
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('regionSwitch'),
     },
-    // 資料頁分頁列新增「插件」分頁：查詢並列出對方的插件清單（見 features/social/addon-query.js）。
-    // 分頁列由 profileLegacyUI 產生，所以兩個都開才會出現。預設關閉。
+    // 「查詢他人插件」群組（設定頁上是一列：標題文字 + 兩個勾選箱，標題本身沒有勾選箱）。
+    // 指令 /versions 一律可用；這兩個是額外的入口按鈕。查詢走原廠 ModSdkModsQuery，對方需開啟
+    // 「在線／回應他人的模組列表查詢」。預設關閉。
+    // 對話選單按鈕：點開玩家對話時，在「離開本選單」上方多一顆查詢按鈕（見 features/social/addon-dialog.js）。
+    addonQueryDialog: {
+        label: 's_addonQueryDialog', desc: 'sd_addonQueryDialog',
+        type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('addonQueryDialog'),
+    },
+    // 個人頁面按鈕：資料頁分頁列新增「插件」分頁，查詢並列出對方的插件清單（見 features/social/addon-query.js）。
+    // 分頁列由 profileLegacyUI（舊式 Profile UI）產生，所以兩個都開才會出現。
     profileAddonQuery: {
         label: 's_profileAddonQuery', desc: 'sd_profileAddonQuery',
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('profileAddonQuery'),

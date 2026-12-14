@@ -29,6 +29,10 @@
       "hash": "376C3073",
       "file": "Screens/Character/Appearance/Appearance.js"
     },
+    "CharacterBuildDialog": {
+      "hash": "2275805F",
+      "file": "Scripts/Character.js"
+    },
     "CharacterCompressWardrobe": {
       "hash": "24BB4A7A",
       "file": "Scripts/Character.js"
@@ -184,6 +188,10 @@
     "CommonDrawAppearanceBuild": {
       "hash": "A87EF679",
       "file": "Scripts/CommonDraw.js"
+    },
+    "DialogChangeMode": {
+      "hash": "F263937D",
+      "file": "Scripts/Dialog.js"
     },
     "DialogClick": {
       "hash": "8CA79D41",

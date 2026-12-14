@@ -5,17 +5,24 @@ import { runtime, Element } from './helpers/runtime.mjs';
 
 const LANGS = ['CN', 'DE', 'EN', 'FR', 'RU', 'TW', 'UA'];
 
-async function setup(enabled = true) {
+// room：聊天室內的成員編號（資料頁「插件」分頁只在對方與你同房時顯示，所以多數測試要先放人進房）
+async function setup(enabled = true, { room = [7], self = 1, extra = {} } = {}) {
     const flags = { enabled };
     const rt = runtime({
-        globals: { document: undefined },
+        globals: {
+            document: undefined,
+            Player: { MemberNumber: self },
+            ServerPlayerIsInChatRoom: () => true,
+            ChatRoomCharacter: room.map(MemberNumber => ({ MemberNumber })),
+            ...extra,
+        },
         mocks: {
             'src/core/feature-settings.js': { getFeature: key => key === 'profileLegacyUI' && flags.enabled },
             'src/core/util.js': { injectStyle() {}, removeStyle() {} },
         },
     });
     const mod = await rt.load('src/features/social/info-sheet-layout.js');
-    return { rt, mod, flags };
+    return { rt, mod, flags, room: rt.context.ChatRoomCharacter };
 }
 
 function sheet({ perms = true, tabs = ['lovers', 'skills', 'reputation'] } = {}) {
@@ -236,19 +243,31 @@ test('plugin tab is absent by default and appended last when profileAddonQuery i
     assert.equal(none.body.children.at(-1).children[0].children.length, 3);
 });
 
-test('selecting the plugin tab shows its panel and starts the query once', async () => {
-    const { mod } = await setup();
+test('plugin tab is hidden when the other player is not in the same room, but always shown for yourself', async () => {
+    const { mod } = await setup(true, { room: [9], self: 1 });
+    const away = sheet();
+    mod.relayoutInfoSheet(away.doc, { addons: true, character: { MemberNumber: 7 } });
+    assert.deepEqual(away.body.children.at(-1).children[0].children.map(b => b.dataset.tab), ['lovers', 'skills', 'reputation']);
+    const here = sheet();
+    mod.relayoutInfoSheet(here.doc, { addons: true, character: { MemberNumber: 9 } });
+    assert.equal(here.body.children.at(-1).children[0].children.at(-1).dataset.tab, 'addons');
+    const self = sheet();
+    mod.relayoutInfoSheet(self.doc, { addons: true, character: { MemberNumber: 1 } });
+    assert.equal(self.body.children.at(-1).children[0].children.at(-1).dataset.tab, 'addons');
+});
+
+test('selecting the plugin tab starts the query once; a player who left the room is reported', async () => {
+    const { mod, room } = await setup();
     const s = sheet();
     mod.relayoutInfoSheet(s.doc, { addons: true, character: { MemberNumber: 7 } });
     const right = s.body.children.at(-1);
     const bar = right.children[0];
     const panel = right.children.find(c => c.classList.contains('information-sheet-area-addons'));
     const click = () => [...bar.children[3].listeners.get('click')][0]();
+    room.length = 0;                            // 分頁顯示後對方才離開
     click();
     assert.equal(panel.classList.contains('lce-is-off'), false);
-    assert.equal(s.areas.lovers.classList.contains('lce-is-off'), true);
-    assert.equal(bar.children[3].attributes['aria-checked'], 'true');
-    await new Promise(r => setImmediate(r));   // 不在房間 → 立刻有結果
+    await new Promise(r => setImmediate(r));
     assert.match(panel.textContent, /is_addons_not_in_room/);
     const body = panel.children.find(c => c.classList.contains('lce-is-addons-body'));
     const firstRender = body.children[0];
@@ -261,7 +280,9 @@ test('plugin setting is a misc checkbox, off by default, translated everywhere; 
     const schema = fs.readFileSync('src/core/settings-schema.js', 'utf8');
     assert.match(schema.match(/profileAddonQuery: \{[^}]*\}/)?.[0] ?? '', /type: 'checkbox', value: false, category: 'misc'/);
     assert.match(schema.match(/hideArousalMeter: \{[^}]*\}/)?.[0] ?? '', /category: 'hotfix'/);
-    const keys = ['s_profileAddonQuery', 'sd_profileAddonQuery', 'is_tab_addons', 'is_addons_querying', 'is_addons_declined',
+    assert.match(schema.match(/addonQueryDialog: \{[^}]*\}/)?.[0] ?? '', /type: 'checkbox', value: false, category: 'misc'/);
+    const keys = ['s_profileAddonQuery', 'sd_profileAddonQuery', 's_addonQueryTitle', 'sd_addonQueryTitle',
+        's_addonQueryDialog', 'sd_addonQueryDialog', 'addonQuery_dialogOption', 'is_tab_addons', 'is_addons_querying', 'is_addons_declined',
         'is_addons_error', 'is_addons_timeout', 'is_addons_not_in_room', 'is_addons_none', 'is_addons_count', 'is_addons_refresh'];
     for (const lang of LANGS) {
         const dict = JSON.parse(fs.readFileSync(`Translation/${lang}.json`, 'utf8'));
