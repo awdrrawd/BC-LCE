@@ -1,100 +1,66 @@
-import { playerHasMaleGender, getCurrentSpace, getToggleTargetSpace, setSearchSpace, applySpace } from '../game/room-search.js';
 // ════════════════════════════════════════════════════════════════════════════
-// 混合區／女性區快速切換（regionSwitch）—— 移植自 Liko - Region switch
+// 混合區／女區快速切換按鈕（regionSwitch）—— 移植自 Liko - Region switch
 //
 // 在聊天搜尋畫面（ChatSearch）的房間導覽列加一顆按鈕，一鍵在「混合區(X)」與
-// 「女性區(空字串)」之間切換並重新搜尋，省去進設定改區域再回來的來回。
+// 「女區(空字串)」之間切換並重新搜尋，省去打開搜尋選單再選區域的來回。
 //
-// 區域選擇沿用外掛原本的儲存位置：Player.ExtensionSettings.RegionSwitch
-// （值 "Mixed" / "FemaleOnly"），並用 ServerPlayerExtensionSettingsSync 逐鍵同步 ——
-// 這樣獨立版外掛與 LCE 內建版讀寫的是同一份，兩邊可互換。舊版 localStorage 的
-// ChatSearchSwitch_Zone 會一次性搬進 DB 後刪除。
+// 實作方式（R134）：BC 搜尋選單本來就有「大廳」單選群組（女／混合／男），選擇時 BC 自己
+// 會寫入 Player.ChatSearchSettings.Space、同步伺服器並更新單選狀態。所以這顆按鈕不再自己
+// 存一份區域偏好（舊版存 Player.ExtensionSettings.RegionSwitch，而且進畫面時其實又被當下
+// 區域覆寫，等於沒作用），而是直接點原生單選按鈕，再重新搜尋 —— 狀態只有 BC 那一份。
+// 找不到原生單選鈕時（BC 改版）退回直接寫 BC 的區域變數，仍可使用。
+// 舊版 ExtensionSettings.RegionSwitch / localStorage 殘值不再讀寫，也不再清理，留著無害。
 //
 // 無條件掛 hook，執行時才看 getFeature('regionSwitch') —— 與其他 LCE 功能一致，
 // 切換設定即時生效、免重整。預設關閉。
 // ════════════════════════════════════════════════════════════════════════════
 
+import { playerHasMaleGender, getCurrentSpace, getToggleTargetSpace, applySpace } from '../game/room-search.js';
 import modApi from '../modsdk.js';
 import { getFeature } from '../core/feature-settings.js';
 import { T } from '../core/i18n.js';
 import { LOG } from '../core/constants.js';
 
-const ES_KEY = 'RegionSwitch';              // Player.ExtensionSettings 的 key（與獨立版外掛相同）
-const LS_KEY = 'ChatSearchSwitch_Zone';     // 舊版 localStorage key（僅供一次性搬移）
 const BTN_ID = 'lce-region-switch-button';
+const RADIO_SELECTOR = '#chat-search-search-menu-room-lobby-radio-group button[role="radio"]';
 const ICONS = {
     mixed: 'Icons/Gender.png',
     female: 'Screens/Online/ChatSelect/Female.png',
 };
 
-let inMixedZone = true;
-let stateLoaded = false;
 let switchButton = null;
 
 const enabled = () => !!getFeature('regionSwitch');
 
-const detectCurrentZone = () => getCurrentSpace() === 'X';
+const inMixedZone = () => getCurrentSpace() === 'X';
 
-function saveZone() {
+/** 原生「大廳」單選群組裡對應區域的按鈕（空字串 = 女區）。 */
+function nativeRadio(space) {
     try {
-        if (typeof Player === 'undefined' || !Player) return;
-        if (!Player.ExtensionSettings) Player.ExtensionSettings = {};
-        Player.ExtensionSettings[ES_KEY] = inMixedZone ? 'Mixed' : 'FemaleOnly';
-        // 逐鍵同步（dot-notation），不整包送 ExtensionSettings。
-        if (typeof ServerPlayerExtensionSettingsSync === 'function') {
-            ServerPlayerExtensionSettingsSync(ES_KEY);
-        }
-    } catch (e) {
-        console.warn(LOG, 'Region switch 設定儲存失敗:', e?.message ?? e);
-    }
-}
-
-/** 一次性搬移：舊的 localStorage 設定讀進來寫入 DB，成功後刪除原本的 key。 */
-function migrateFromLocalStorage() {
-    let legacy = null;
-    try { legacy = localStorage.getItem(LS_KEY); } catch { return null; }
-    if (legacy !== 'Mixed' && legacy !== 'FemaleOnly') return null;
-
-    inMixedZone = legacy === 'Mixed';
-    saveZone();
-    if (Player?.ExtensionSettings?.[ES_KEY] === legacy) {
-        try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
-        console.log(LOG, 'Region switch 設定已從 localStorage 搬移至 DB');
-    }
-    return legacy;
-}
-
-/** 讀取已存的區域選擇。ExtensionSettings 還沒就緒就先用當下畫面判定、且不標記已載入（下次再試）。 */
-function loadSavedState() {
-    if (stateLoaded) return;
-    if (typeof Player === 'undefined' || !Player || Player.ExtensionSettings === undefined) {
-        inMixedZone = detectCurrentZone();
-        return;
-    }
-    const stored = Player.ExtensionSettings[ES_KEY] ?? migrateFromLocalStorage();
-    inMixedZone = (stored === 'Mixed' || stored === 'FemaleOnly')
-        ? stored === 'Mixed'
-        : detectCurrentZone();
-    stateLoaded = true;
+        return [...document.querySelectorAll(RADIO_SELECTOR)].find(b => b.getAttribute('value') === space) ?? null;
+    } catch { return null; }
 }
 
 function switchZone() {
     if (typeof CurrentScreen === 'undefined' || CurrentScreen !== 'ChatSearch'
         || !document.getElementById('InputSearch')) return;
     const space = getToggleTargetSpace();
-    inMixedZone = space === 'X';
-    stateLoaded = true;
-    saveZone();
+    const radio = nativeRadio(space);
+    if (radio) {
+        // 原生處理：寫入 BC 區域變數、排入伺服器同步、更新單選狀態
+        try { radio.click(); } catch (e) { console.warn(LOG, 'Region switch 原生單選點擊失敗:', e?.message ?? e); }
+    }
     updateButtonAppearance();
+    // 原生單選只改設定、不會搜尋；沒有原生按鈕時由 applySpace 自己寫區域變數
     void applySpace(space, typeof ChatSearchQueryString === 'string' ? ChatSearchQueryString : '');
 }
 
 /** 按鈕永遠顯示「按下去會切到哪一區」：目前在混合區 → 顯示女性區圖示/提示。 */
 function buttonTooltip() {
     if (playerHasMaleGender()) return T('v_csh_space_male');
-    return inMixedZone ? T('regionSwitch_toFemale') : T('regionSwitch_toMixed');
+    return inMixedZone() ? T('regionSwitch_toFemale') : T('regionSwitch_toMixed');
 }
-function buttonIcon() { return playerHasMaleGender() ? ICONS.mixed : (inMixedZone ? ICONS.female : ICONS.mixed); }
+function buttonIcon() { return playerHasMaleGender() ? ICONS.mixed : (inMixedZone() ? ICONS.female : ICONS.mixed); }
 
 function updateButtonAppearance() {
     if (!switchButton) return;
@@ -138,30 +104,20 @@ export function installRegionSwitch() {
     if (installed) return;
     installed = true;
 
-    loadSavedState();   // 讀已存的區域（含一次性 localStorage 搬移）；未就緒時下次再試
-
     try {
-        // BC 的 ChatSearchLoad 是 async（內部有 await）；必須等它完成才能動畫面與狀態，
-        // 否則後處理會搶在 BC 建好輸入框／狀態之前執行。
+        // BC 的 ChatSearchLoad 是 async（內部有 await）；必須等它完成才能動畫面，
+        // 否則後處理會搶在 BC 建好輸入框／搜尋選單之前執行。
         modApi.hookFunction('ChatSearchLoad', 1, async (args, next) => {
             const result = await next(args);
             if (!enabled()) { removeButton(); return result; }
-            try {
-                loadSavedState();
-                inMixedZone = detectCurrentZone();
-                setSearchSpace(inMixedZone ? 'X' : '');
-                inMixedZone = detectCurrentZone();
-                createSwitchButton();
-            } catch (e) {
-                console.error(LOG, 'Region switch ChatSearchLoad hook 錯誤:', e);
-            }
+            try { createSwitchButton(); }
+            catch (e) { console.error(LOG, 'Region switch ChatSearchLoad hook 錯誤:', e); }
             return result;
         });
 
         modApi.hookFunction('ChatSearchRun', 1, (args, next) => {
             const result = next(args);
             if (!enabled()) { removeButton(); return result; }
-            inMixedZone = detectCurrentZone();
             if (!document.getElementById(BTN_ID)) createSwitchButton();
             else updateButtonAppearance();
             return result;

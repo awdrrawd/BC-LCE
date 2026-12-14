@@ -32,6 +32,12 @@ const SEL_WIDTH = 340;
 const HOTFIX_BCX_SHIFT = 80;   // BCX 組沒有勾選箱，整組右移一個勾選箱的寬度（65）再多 15 讓文字對齊
 // 「BCX 詛咒修復」文字列（點下去變紅、顯示說明）：與 BCX 組一起右移、位於第二列。
 const HOTFIX_TITLE_RECT = [300 + HOTFIX_BCX_SHIFT, Y_START + Y_INC, 420, ITEM_H];
+// 雜項頁「查詢他人插件」群組：一列 = 標題文字（沒有勾選箱，所以和 BCX 組一樣 X+80）＋「對話按鈕」＋「個人頁面按鈕」兩個勾選箱。
+// 標題點下去變紅、顯示整組說明（與 BCX 詛咒修復標題同一套做法）。
+const ADDON_TITLE_KEY = 'addonQueryTitle';
+const ADDON_TITLE_W = 330;
+const ADDON_GROUP_KEYS = ['addonQueryDialog', 'profileAddonQuery'];
+const ADDON_GROUP_COLUMNS = { addonQueryDialog: [300 + HOTFIX_BCX_SHIFT + ADDON_TITLE_W + 20, 400], profileAddonQuery: [300 + HOTFIX_BCX_SHIFT + ADDON_TITLE_W + 20 + 400 + 20, 520] };
 const HOME_COLUMNS = [300, 800, 1300];
 const HOME_ITEMS_PER_COLUMN = 8;
 const PANEL_CATEGORIES = new Set(['ui', 'theme', 'immersion', 'animal']);
@@ -122,6 +128,17 @@ function settingLayouts() {
             return { entry, x, y, width, controlX: SEL_OFFSET, controlW: SEL_WIDTH };
         });
     }
+    if (currentCategory === 'misc') {
+        // 群組以外的項目照原樣一列一項；群組那一列排在它們後面（第一個群組成員出現的位置）。
+        const rest = entries.filter(([key]) => !ADDON_GROUP_KEYS.includes(key));
+        const out = rest.map((entry, index) => ({ entry, x: 300, y: Y_START + index * Y_INC, width: 1200, controlX: SEL_OFFSET, controlW: SEL_WIDTH }));
+        const groupY = Y_START + rest.length * Y_INC;
+        for (const entry of entries) {
+            const column = ADDON_GROUP_COLUMNS[entry[0]];
+            if (column) out.push({ entry, x: column[0], y: groupY, width: column[1], controlX: SEL_OFFSET, controlW: SEL_WIDTH });
+        }
+        return out;
+    }
     if (!PANEL_CATEGORIES.has(currentCategory)) {
         return entries.map((entry, index) => ({ entry, x: 300, y: Y_START + index * Y_INC, width: 1200, controlX: SEL_OFFSET, controlW: SEL_WIDTH }));
     }
@@ -143,6 +160,13 @@ function settingLayouts() {
         const controlW = totalControlW - trailing;
         return { entry, x, y: 270 + row * Y_INC, width, controlX: x + width - totalControlW, controlW };
     });
+}
+
+/** 雜項頁「查詢他人插件」標題文字的位置（群組那一列；沒有群組成員時回傳 null）。 */
+function addonTitleRect() {
+    if (currentCategory !== 'misc') return null;
+    const group = settingLayouts().find(l => ADDON_GROUP_KEYS.includes(l.entry[0]));
+    return group ? [300 + HOTFIX_BCX_SHIFT, group.y, ADDON_TITLE_W, ITEM_H] : null;
 }
 
 function homeItems() {
@@ -444,6 +468,14 @@ function run() {
         DrawTextFit(T('hf_title'), tx, ty + th / 2, tw, currentSetting === 'bcxCurseTitle' ? 'Red' : 'Black', 'Gray');
     }
 
+    const addonTitle = addonTitleRect();
+    if (addonTitle) {
+        // 純文字、懸停有底色、點下去變紅並在下方顯示說明（不畫按鈕外框）
+        const [tx, ty, tw, th] = addonTitle;
+        if (MouseIn(tx, ty, tw, th)) drawHoverOverlay(tx - 4, ty - 2, tw + 8, th + 4);
+        DrawTextFit(T('s_addonQueryTitle'), tx, ty + th / 2, tw, currentSetting === ADDON_TITLE_KEY ? 'Red' : 'Black', 'Gray');
+    }
+
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
         const { x, y, width, controlX } = layout;
@@ -498,6 +530,8 @@ function run() {
     // 說明文字是靠 DrawTextFit 縮字來塞進框裡的，框愈窄字就被壓得愈小愈難讀。
     if (currentCategory === 'hotfix' && currentSetting === 'bcxCurseTitle') {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('hf_description'));
+    } else if (currentCategory === 'misc' && currentSetting === ADDON_TITLE_KEY) {
+        drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('sd_addonQueryTitle'));
     } else if (currentCategory === 'animal' && animalHintOpen) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('animal_preview_none'));
     } else if (currentSetting && DEFAULT_FEATURE_SETTINGS[currentSetting]) {
@@ -514,6 +548,7 @@ function run() {
 function click() {
     if (isCurseDialogOpen()) return;
     if (currentCategory === 'hotfix' && MouseIn(...HOTFIX_TITLE_RECT)) { currentSetting = 'bcxCurseTitle'; return; }
+    { const rect = addonTitleRect(); if (rect && MouseIn(...rect)) { currentSetting = ADDON_TITLE_KEY; return; } }
     closeSettingDropdown();
     animalHintOpen = false;   // 任何其他點擊都收起「i」的說明
     if (MouseIn(...HEADER_RECTS.exit)) {

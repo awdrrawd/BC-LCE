@@ -27,8 +27,10 @@ export { lceChatNotify } from '../ui/chat/notification.js';
 
 /** 依名稱/會員編號找出房間內角色。移植自 WCE findDrawnCharacters。 */
 function findDrawnCharacters(target, limitVisible = false) {
-    let baseList = limitVisible ? ChatRoomCharacterDrawlist : ChatRoomCharacter;
-    if (typeof ChatRoomMapViewIsActive === 'function' && ChatRoomMapViewIsActive()) {
+    // 指定對象（名稱／編號）時一律查整個房間：畫面上只畫得出一部分人（分頁／地圖／感官剝奪），
+    // 但隱藏訊息送得到房內任何人，不該因為對方不在目前畫面就說找不到。
+    let baseList = limitVisible && target == null ? ChatRoomCharacterDrawlist : ChatRoomCharacter;
+    if (target == null && typeof ChatRoomMapViewIsActive === 'function' && ChatRoomMapViewIsActive()) {
         baseList = baseList.filter(ChatRoomMapViewCharacterIsVisible);
     }
     if (target == null) return baseList;
@@ -377,12 +379,40 @@ const COMMAND_LIST = [
 const WCE_COMMANDS = new Set(['exportlooks', 'importlooks', 'beep', 'w', 'versions']);
 const commandOwnedByWce = command => isWceLoaded() && WCE_COMMANDS.has(command.Tag);
 
+/**
+ * 對話選單的「查詢用戶插件」按鈕：等同在聊天室打 `/versions <會員編號>`，結果輸出到聊天室。
+ * 載入 WCE 時 /versions 由 WCE 接手，所以改走 CommandParse 讓擁有者自己處理，
+ * 並保留輸入框裡打到一半的草稿（指令執行後預設會清空輸入框）。
+ */
+export function queryVersionsOf(memberNumber) {
+    if (memberNumber == null) return false;
+    if (!commandOwnedByWce({ Tag: 'versions' })) { versions([String(memberNumber)]); return true; }
+    const input = document.getElementById('InputChat');
+    const draft = input?.value;
+    try { CommandParse(`/versions ${memberNumber}`); }
+    finally { if (input && draft !== undefined) input.value = draft; }
+    return true;
+}
+
 /** 引起高潮（移植自 CRA）。 */
 function doOrgasm() {
     try {
         ActivityOrgasmRuined = false;
         ActivityOrgasmStart(Player);
     } catch (e) { console.warn(LOG, '/cum 失敗:', e); }
+}
+
+/** 聊天訊息內的可點文字按鈕（樣式見 local-messages.js 的 .lce-cmd-btn）。 */
+function chatButton(label, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lce-cmd-btn';
+    button.textContent = label;
+    button.addEventListener('click', event => {
+        event.preventDefault();
+        try { onClick(event); } catch (e) { console.warn(LOG, `聊天按鈕「${label}」執行失敗:`, e); }
+    });
+    return button;
 }
 
 /**

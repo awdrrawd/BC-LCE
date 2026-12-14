@@ -7,7 +7,8 @@
 //         分頁按鈕只有一顆顯示圖示＋文字：預設是選取中的；滑鼠移到別顆時，文字讓給那一顆（.lce-is-hot），
 //         選取中的收成純圖示（仍保留亮起底色與底線）。展開狀態由 JS 判定（見 trackHot），不直接用 :hover，
 //         避免展開／收合造成按鈕位移、游標在邊緣來回觸發而抖動。所以不管哪個語系的名稱多長，都不會把按鈕撐變形。
-//         profileAddonQuery 開啟時，分頁列最後多一個「插件」分頁（features/social/addon-query.js）。
+//         profileAddonQuery 開啟時，分頁列最後多一個「插件」分頁（features/social/addon-query.js）；
+//         查看別人時，對方不在同一個聊天室就不顯示這個分頁。
 //
 // 作法：只搬移原生節點，不重建內容 —— 原生的複製、tooltip、技能即時更新
 // 都綁在節點上，搬動後照常運作。必要節點缺一就整個放棄、保留原生版面。
@@ -19,7 +20,7 @@ import { LOG } from '../../core/constants.js';
 import { createHook } from '../../core/hooks.js';
 import { getFeature } from '../../core/feature-settings.js';
 import { injectStyle, removeStyle } from '../../core/util.js';
-import { buildAddonsPanel } from './addon-query.js';
+import { buildAddonsPanel, canShowAddonsTab } from './addon-query.js';
 
 const STYLE_ID = 'lce-info-sheet-layout';
 const FLAG = 'lceLegacy';           // body.dataset.lceLegacy → data-lce-legacy
@@ -215,7 +216,8 @@ export function relayoutInfoSheet(doc = document, opts = {}) {
 
     // 「插件」分頁：多一個我們自己建的區塊，排在原生分頁之後
     const character = opts.character ?? globalThis.InformationSheetSelection;
-    const addonsOn = (opts.addons ?? getFeature('profileAddonQuery') === true) && character?.MemberNumber != null;
+    // 不在同一個聊天室就不顯示按鈕（自己除外）；顯示後對方才離開，點下去由面板回報「對象不在同一房間」
+    const addonsOn = (opts.addons ?? getFeature('profileAddonQuery') === true) && canShowAddonsTab(character);
     const addons = addonsOn ? buildAddonsPanel(doc, character) : null;
     if (addons) tabs.push(['addons', addons.section]);
 

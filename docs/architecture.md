@@ -45,6 +45,7 @@ src/
 - `features/`：聊天、社交、主題、沉浸、衣櫃、效能與安全功能。
 - `features/animal/`：耳朵／尾巴／翅膀動畫。`index.js` 負責觸發與逐格播放，`actions.js` 是不依賴其他模組的純姿勢邏輯，`triggers.js` 是七語言文字觸發詞（見 [animal-trigger-words](./animal-trigger-words.md)），`preview.js` 是設定頁預覽。設定項目的 schema 在 `core/settings-schema.js`，由它引用 `actions.js` 的存檔動作。
 - `features/social/info-sheet-layout.js`：`profileLegacyUI`（ui 分類，預設關閉）開啟時，在 `InformationSheetLoad` 之後把 R134 原生資料頁的節點搬成兩欄（左：身分＋主人＋權限下拉；右：分頁）。只搬移不重建，必要節點缺失就保留原生版面；選擇器集中在檔案頂端，BC 改版只需改那一段。
+- `features/social/addon-dialog.js`：`addonQueryDialog`（misc，預設關閉）。比照 AFC，把「查詢用戶插件」按鈕注入 R134 主對話表（Stage 0）「離開」行之前；是否顯示交給 BC 的 Prerequisite（`DialogLceAddonQueryVisible()`），點擊呼叫 `queryVersionsOf()` 等同 `/versions <編號>`。
 - `features/performance/`：聊天容量、貼圖快取、幀率／FPS、角色載入分流，各自管理 hooks 與狀態。聊天容量的清除只會移除 `.ChatMessage`，不會刪掉其他插件插入的 DOM 節點。
 - `features/vertical/`：直式聊天與房間介面（API 見 [vertical-api](./vertical-api.md)）。
 - `features/hotfix/`：BCX 詛咒修復（見 [bcx-curse-hotfix](./bcx-curse-hotfix.md)）。`bcx-curse.js` 分別管理暫時熱修與 SUB 按鈕，`bcx-curse-core.js` 處理格式與內容比對，`bcx-curse-service.js` 負責原生壓縮備份、完整分類匯入及寫入後驗證，`bcx-curse-dialog.js` 擁有本地置中視窗與取消流程，`bcx-curse-sub.js` 適配 BCX 詛咒列表。設定頁透過 `actions.js` 呼叫，避免 schema 循環依賴。

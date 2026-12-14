@@ -599,20 +599,32 @@ test('room search prefers the BC accessor and handles rejected queries', async (
     assert.equal(absent.getCurrentSpace(), 'X'); assert.equal(absent.playerHasMaleGender(), false);
 });
 
-test('horizontal region switching follows a preceding vertical switch instead of cached preference', async () => {
+test('horizontal region switching drives the native lobby radio and re-searches without keeping its own preference', async () => {
     const player = { ChatSearchSettings: { Space: 'X' }, ExtensionSettings: {}, GetGenders: () => ['F'] };
+    const queries = [];
     let syncs = 0;
     const rt = runtime({ globals: { Player: player, ChatSearchSpace: 'X', CurrentScreen: 'ChatSearch',
-        ChatSearchQuery: async () => {}, ServerPlayerExtensionSettingsSync: () => { syncs++; } },
+        ChatSearchQuery: async q => { queries.push(q); }, ServerPlayerExtensionSettingsSync: () => { syncs++; } },
         append: { 'src/features/region-switch.js': '\nexport { switchZone };' } });
     const search = await rt.load('src/game/room-search.js');
     const region = await rt.load('src/features/region-switch.js');
     const input = rt.document.createElement('input'); input.id = 'InputSearch'; rt.document.body.append(input);
+    // 原生大廳單選群組：點擊時 BC 自己寫入區域（這裡模擬）
+    const clicked = [];
+    const radios = ['', 'X'].map(value => {
+        const b = rt.document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('value', value);
+        b.click = () => { clicked.push(value); player.ChatSearchSettings.Space = rt.context.ChatSearchSpace = value; };
+        return b;
+    });
+    const originalQuery = rt.document.querySelectorAll;
+    rt.document.querySelectorAll = sel => /lobby-radio-group/.test(sel) ? radios : originalQuery.call(rt.document, sel);
     await search.applySpace(''); region.switchZone();
-    assert.equal(rt.context.ChatSearchSpace, 'X'); assert.equal(player.ExtensionSettings.RegionSwitch, 'Mixed');
+    assert.deepEqual(clicked, ['X']); assert.equal(rt.context.ChatSearchSpace, 'X');
     region.switchZone();
-    assert.equal(rt.context.ChatSearchSpace, ''); assert.equal(player.ExtensionSettings.RegionSwitch, 'FemaleOnly');
-    assert.equal(syncs, 2);
+    assert.deepEqual(clicked, ['X', '']); assert.equal(rt.context.ChatSearchSpace, '');
+    assert.equal(queries.length, 3);
+    // 不再自己存偏好
+    assert.equal(player.ExtensionSettings.RegionSwitch, undefined); assert.equal(syncs, 0);
 });
 
 test('chat markup treats quotes and HTML as text, preserves existing links, and is idempotent', async () => {
