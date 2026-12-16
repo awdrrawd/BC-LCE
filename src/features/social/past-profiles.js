@@ -484,7 +484,8 @@ export async function installPastProfiles() {
         if (data?.Character?.length) for (const char of data.Character) saveProfile(deepCopy(char));
         return next(args);
     });
-    hook('ChatRoomSyncSingle', 100, (args, next) => {
+    // BC-R135-COMPAT：ChatRoomSyncSingle 已是空函式，事件改由 ChatRoomSyncCharacter 處理。
+    hook('ChatRoomSyncCharacter', 100, (args, next) => {
         const [data] = args;
         if (data?.Character?.MemberNumber) saveProfile(deepCopy(data.Character));
         return next(args);

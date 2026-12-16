@@ -1,5 +1,5 @@
 {
-  "gameVersion": "R134",
+  "gameVersion": "R135Beta2",
   "functions": {
     "ActivityCheckPrerequisites": {
       "hash": "2E8F2D62",
@@ -14,7 +14,7 @@
       "file": "Screens/Character/Appearance/Appearance.js"
     },
     "AppearanceRun": {
-      "hash": "6C886587",
+      "hash": "61C0CB3A",
       "file": "Screens/Character/Appearance/Appearance.js"
     },
     "AudioPlaySoundForChatMessage": {
@@ -46,7 +46,7 @@
       "file": "Scripts/Character.js"
     },
     "CharacterSetFacialExpression": {
-      "hash": "F0749860",
+      "hash": "FC20C901",
       "file": "Scripts/Character.js"
     },
     "ChatAdminRoomCustomizationClick": {
@@ -66,11 +66,11 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomCharacterViewDrawOverlay": {
-      "hash": "3C5AE882",
+      "hash": "3A06A2D5",
       "file": "Screens/Online/ChatRoom/ChatRoomCharacterView.js"
     },
     "ChatRoomClick": {
-      "hash": "49382E96",
+      "hash": "B226BFBD",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomDrawCharacterStatusIcons": {
@@ -90,7 +90,7 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomKeyDown": {
-      "hash": "708CB0BE",
+      "hash": "48F86DF3",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomLeave": {
@@ -126,7 +126,7 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomResize": {
-      "hash": "5758BF76",
+      "hash": "C6F92CB3",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomRun": {
@@ -134,7 +134,7 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSafewordRevert": {
-      "hash": "B1A92B72",
+      "hash": "0AD0EF28",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSendChat": {
@@ -149,16 +149,16 @@
       "hash": "6F5B5E1A",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
+    "ChatRoomSyncCharacter": {
+      "hash": "3B0578E8",
+      "file": "Screens/Online/ChatRoom/ChatRoom.js"
+    },
     "ChatRoomSyncItem": {
-      "hash": "2A199385",
+      "hash": "538F6C24",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSyncMemberJoin": {
-      "hash": "2A9CB40B",
-      "file": "Screens/Online/ChatRoom/ChatRoom.js"
-    },
-    "ChatRoomSyncSingle": {
-      "hash": "139C0D33",
+      "hash": "AB7C054C",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatSearchLoad": {
@@ -186,11 +186,11 @@
       "file": "Scripts/Common.js"
     },
     "CommonDrawAppearanceBuild": {
-      "hash": "A87EF679",
+      "hash": "1DA2DA01",
       "file": "Scripts/CommonDraw.js"
     },
     "DialogChangeMode": {
-      "hash": "F263937D",
+      "hash": "DF8F0642",
       "file": "Scripts/Dialog.js"
     },
     "DialogClick": {
@@ -198,7 +198,7 @@
       "file": "Scripts/Dialog.js"
     },
     "DialogDraw": {
-      "hash": "80EA2192",
+      "hash": "DC7223CC",
       "file": "Scripts/Dialog.js"
     },
     "DialogGetMenuButtonColor": {
@@ -214,7 +214,7 @@
       "file": "Scripts/Dialog.js"
     },
     "DrawArousalMeter": {
-      "hash": "B9C445D5",
+      "hash": "C30C3169",
       "file": "Scripts/Drawing.js"
     },
     "DrawBackNextButton": {
@@ -230,7 +230,7 @@
       "file": "Scripts/Drawing.js"
     },
     "DrawCharacter": {
-      "hash": "9272BAF3",
+      "hash": "86574E7D",
       "file": "Scripts/Drawing.js"
     },
     "DrawCheckbox": {
@@ -238,7 +238,7 @@
       "file": "Scripts/Drawing.js"
     },
     "DrawEmptyRect": {
-      "hash": "307C89AB",
+      "hash": "99C3ACC7",
       "file": "Scripts/Drawing.js"
     },
     "DrawImageEx": {
@@ -258,7 +258,7 @@
       "file": "Scripts/Drawing.js"
     },
     "DrawRect": {
-      "hash": "181E00BC",
+      "hash": "7E9288AB",
       "file": "Scripts/Drawing.js"
     },
     "DrawRoomBackground": {
@@ -266,7 +266,7 @@
       "file": "Scripts/Drawing.js"
     },
     "DrawText": {
-      "hash": "C1BF0F50",
+      "hash": "EFBCBD68",
       "file": "Scripts/Drawing.js"
     },
     "DrawTextFit": {
@@ -302,19 +302,19 @@
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "InformationSheetLoad": {
-      "hash": "1121BD37",
+      "hash": "BC79341F",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "InformationSheetRun": {
-      "hash": "82ADDEDB",
+      "hash": "084BE790",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "ItemPropertiesValidate": {
-      "hash": "C0015725",
+      "hash": "93881541",
       "file": "Scripts/Item.js"
     },
     "Layering.Load": {
-      "hash": "AB38BAA6",
+      "hash": "2F1C0EDB",
       "file": "Scripts/Layering.js"
     },
     "Layering._GetTabContents": {
@@ -330,7 +330,7 @@
       "file": "Screens/Character/Login/Login.js"
     },
     "LoginLoad": {
-      "hash": "0BA16BD6",
+      "hash": "FBA52C3D",
       "file": "Screens/Character/Login/Login.js"
     },
     "LoginResponse": {
@@ -394,7 +394,7 @@
       "file": "Scripts/Server.js"
     },
     "ServerAppearanceLoadFromBundle": {
-      "hash": "20170723",
+      "hash": "55F695E3",
       "file": "Scripts/Server.js"
     },
     "ServerDisconnect": {
@@ -402,7 +402,7 @@
       "file": "Scripts/Server.js"
     },
     "ServerInit": {
-      "hash": "BFEB94D1",
+      "hash": "EFFD0962",
       "file": "Scripts/Server.js"
     },
     "ServerPlayerAppearanceSync": {
@@ -418,7 +418,7 @@
       "file": "Scripts/Server.js"
     },
     "Shop2._AssetElementDraw": {
-      "hash": "4A2D5497",
+      "hash": "E28DE524",
       "file": "Screens/Room/Shop2/Shop2.js"
     },
     "SpeechTransformProcess": {
@@ -442,7 +442,7 @@
       "file": "Scripts/Timer.js"
     },
     "ValidationSanitizeProperties": {
-      "hash": "96798E34",
+      "hash": "66ED1BBF",
       "file": "Scripts/Validation.js"
     }
   }

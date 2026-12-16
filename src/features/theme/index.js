@@ -92,7 +92,8 @@ const KNOWN = new Map([
     ['#888888', 'elementDisabled'], ['#ebebe4', 'elementDisabled'],
 ]);
 
-function drawRectRaw(next, l, t, w, h, color) { return next([l, t, w, h, color]); }
+// R135 起 DrawRect／DrawEmptyRect／DrawText 多了尾端 canvas 參數（畫到離屏 canvas）；改色時必須原樣帶過去。
+function drawRectRaw(next, args, color) { return next([args[0], args[1], args[2], args[3], color, ...args.slice(5)]); }
 
 // ECHS（HypnosisAddon）設定頁：其文字直接用 MainCanvas.fillText 畫，繞過 DrawText hook；
 // 這層只在 ECHS 設定頁開著時，把近黑/灰的字換成主題文字色（詳見 echs-canvas.js）。
@@ -223,7 +224,7 @@ function installHooks() {
         if (typeof color !== 'string') return next(args);
 
         // ! 前綴 = 不要染（例如畫面閃光）
-        if (color.startsWith(C.NoDraw)) return drawRectRaw(next, l, t, w, h, color.substring(1));
+        if (color.startsWith(C.NoDraw)) return drawRectRaw(next, args, color.substring(1));
 
         const hover = (typeof MouseIn === 'function' && MouseIn(l, t, w, h)) ? 1 : 0;
         let state = color[0];
@@ -263,15 +264,16 @@ function installHooks() {
             if (state === C.Hover) color = lighten(color, 0.2);
             else if (state === C.Disabled) color = darken(color, 0.2);
         }
-        return drawRectRaw(next, l, t, w, h, color);
+        return drawRectRaw(next, args, color);
     });
 
     // 空心框（邊框）：解碼（移植 Themed draw_empty_rect.ts）
     hook('DrawEmptyRect', 11, (args, next) => {
         if (!doRedraw()) return next(args);
-        const [l, t, w, h, color, thickness] = args;
+        const [l, t, w, h, color] = args;
         if (typeof color !== 'string') return next(args);
-        const paint = (c) => next([l, t, w, h, c, thickness ?? 2]);
+        // 不再強制指定框線粗細：沿用 BC 預設值，並保留 R135 新增的 canvas 參數。
+        const paint = (c) => next([l, t, w, h, c, ...args.slice(5)]);
 
         if (color.startsWith(C.Custom)) {
             switch (color.substring(1).toLowerCase()) {

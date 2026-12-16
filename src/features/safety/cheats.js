@@ -211,7 +211,9 @@ function installAntiCheat() {
     });
 
     // 整體外觀同步：一次動超過 2 件就當作可疑
-    hook('ChatRoomSyncSingle', 10, (args, next) => {
+    // BC-R135-COMPAT：R135 起 ChatRoomSyncSingle 是空的棄用函式，socket 事件
+    // ChatRoomSyncSingle／ChatRoomSyncCharacter 都改接 ChatRoomSyncCharacter，掛舊名稱永遠不會被呼叫。
+    hook('ChatRoomSyncCharacter', 10, (args, next) => {
         try {
             if (!antiCheatOn()) return next(args);
             const [data] = args;

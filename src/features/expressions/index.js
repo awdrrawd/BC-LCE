@@ -842,9 +842,10 @@ export function installExpressions() {
             ChatRoomSyncPose: data => {
                 if (canUseExpressionEngine() && data && Array.isArray(data.Pose) && data.MemberNumber === Player.MemberNumber) setPoses(data.Pose);
             },
-            ChatRoomSyncSingle: data => {
+            // R135 起伺服器可能只發 ChatRoomSyncCharacter；兩個事件共用同一個處理器。
+            ...Object.fromEntries(['ChatRoomSyncCharacter', 'ChatRoomSyncSingle'].map(name => [name, data => {
                 if (canUseExpressionEngine() && data?.Character?.MemberNumber === Player.MemberNumber) setPoses(data.Character.ActivePose ?? []);
-            },
+            }])),
         });
         const bind = () => socketBinding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
         bind();
