@@ -9,7 +9,7 @@
 | `BC compatibility`（`bc-compat.yml`） | 週一 09:07（台北）、手動 | 步驟在 Bondage-College-Mirror 的共用 workflow：比對 BC 程式碼鏡像與 `scripts/bc-compat-baseline.json`，有差異時開一個 `bc-compat` issue，差異內容改變時更新並留言，差異消失後自動關閉（`scripts/bc-compat-issue.mjs`）。不擋 PR 或部署。細節見 [相容性](./compatibility.md) |
 | `Security checks`（`security.yml`） | 週一 09:30（台北）、PR、push 到 `main`、手動 | `npm audit`、CodeQL（JavaScript），PR 另有 dependency review。CodeQL 警報在 Security 分頁查看 |
 | `Dependabot` | 週六 08:07（台北） | npm 與 GitHub Actions 相依更新，小版本與修補版合併成一個 PR，新版本發布滿 7 天才提出（安全性更新不受影響） |
-| `Manually sync shared i18n`（`sync-i18n.yml`） | 手動 | 從上游同步共用 i18n 引擎，檢查通過後推到新分支並在 Job Summary 附上建立 PR 的連結，不觸發部署 |
+| `Manually sync shared i18n`（`sync-i18n.yml`） | 手動 | 手動從上游下載共用 i18n 引擎並與目前副本比對：相同就不做任何事；有差異才跑完整檢查，推到 `sync-i18n/<版本>-<sha>` 分支並開 PR（不自動合併、不觸發部署） |
 
 所有 workflow 使用 Node 24、checkout 不保留 token（`persist-credentials: false`）、`npm ci --ignore-scripts`，並設有 `timeout-minutes`。`package.json` 的 `engines` 為 `>=22.12.0`（Vite 8 本身要求 `^20.19 || >=22.12`）。
 
