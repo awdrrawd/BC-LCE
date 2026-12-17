@@ -64,13 +64,18 @@ WCE 對應實作：`functions/cacheClearer.ts`、`chatRoomWhisperFixes.ts`、`fr
 
 ### 原生功能與 LCE 的分工
 
-- **支援範圍**：只支援目前的 BC 版本（基準見 `scripts/bc-compat-baseline.json`，現為 R134）。BC 不會退版，因此 R132／R133 以前才有的差異（`Icons/Small/`、`DrawGetImage` 回傳 `<img>`、`ControllerAddActiveArea`、畫布式 `OnlineProfile`、R129 圖層版面、`LoginDoLogin` 缺席、表情佇列缺失等）都已移除，不再提供退路。
+- **支援範圍**：只支援目前的 BC 版本（基準見 `scripts/bc-compat-baseline.json`，現為 R135Beta2；R135 正式版釋出後請重新 `--update`）。BC 不會退版，因此 R132／R133 以前才有的差異（`Icons/Small/`、`DrawGetImage` 回傳 `<img>`、`ControllerAddActiveArea`、畫布式 `OnlineProfile`、R129 圖層版面、`LoginDoLogin` 缺席、表情佇列缺失等）都已移除，不再提供退路。
 - **衣櫃（R132 起）**：原生衣櫃已內建角色預覽、身體部位選項與覆蓋確認，LCE 的「私人衣櫃」與「確認覆蓋」已移除，不再接管這個畫面。保留延伸衣櫃（`FBCWardrobe` 額外 72 格，與前 24 格分開保存）、圖層隱藏與直接獲得衣櫃。
 - **圖示與圖片**：表情與活動圖示在 `Icons/Expressions/`、`Icons/Activity/`，染色政策見 `features/theme/image-policy.js`；`DrawGetImage` 回傳 `ImageBitmap`（尚未載入時為 `undefined`）。
 - **表情佇列**：採用 WCE commit `e276826`（`KittenApps/WCE`）的修正，`Player.ExpressionQueue` 清除時設成空陣列而不是刪除屬性。R134 的 `StruggleMinigameHandleExpression` 已自行處理缺失佇列（`?? []`），不再需要額外 hook。
 - **姿勢**：`PoseSetActive` 是正式入口，`CharacterSetActivePose` 只是轉呼叫它的棄用別名，所以 LCE 只掛 `PoseSetActive`。
 - **個人檔案頁（R134 起為 DOM 畫面）**：`social/profile.js`、`social/past-profiles.js` 只掛 `OnlineProfileLoad`／`OnlineProfileSetMode`／`OnlineProfileExit`／`OnlineProfileUnload`，輸入框 id 見 `OnlineProfile.IDs`（`online-profile-description-input`、`online-profile-owners-notes-input`）。
 - **物品 Craft 序列化（R133 起）與屬性壓縮（R134 起）**：影響 BCX 詛咒資料格式，LCE 以不看日期的同一條路處理（見 [bcx-curse-hotfix](./bcx-curse-hotfix.md)）。
+- **R135**：
+  - `ChatRoomSyncSingle` 變成空的棄用函式（socket 的 `ChatRoomSyncSingle` 與 `ChatRoomSyncCharacter` 事件都轉到 `ChatRoomSyncCharacter`）。反作弊（整體外觀）、歷史 Profile 因此改掛 `ChatRoomSyncCharacter`；表情引擎的 socket 監聽兩個事件名都綁。
+  - `DrawRect`／`DrawEmptyRect`／`DrawText`／`DrawArousalMeter`／`DrawCharacter` 多了離屏 `canvas` 參數（`DrawCharacter` 改為 options 物件）。主題 hook 改色時原樣轉傳尾端參數，且不再強制 `DrawEmptyRect` 粗細為 2。
+  - `LoginLoad` 為 async；登入頁 hook 改為 await 後才 `checkScene`。
+  - `ChatRoomClick`／`ChatRoomKeyDown`／`ChatRoomResize` 改為委派 `ChatRoomActiveView`；`ChatRoomKeyDown` 回傳布林（LCE 的 Enter 相容 hook 已相容）。
 - **R134**：`ExtendedItemInit`／`ValidationSanitizeProperties` 會以 `ItemPropertiesValidate` 驗證，`layering-hide.js` 為此保留 `wceOverrideHide` 相容處理（可移除時機：`PropertyData` 補上 `wceOverrideHide` 條目後）；原生資料頁 `InformationSheet` 的重新排版見 `social/info-sheet-layout.js`。
 
 ### BC 掛鉤檢查（`npm run check:bc`）

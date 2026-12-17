@@ -39,8 +39,9 @@ export function installLoginPage() {
         return result;
     }));
 
-    unhooks.push(modApi.hookFunction('LoginLoad', 0, (args, next) => {
-        const r = next(args);
+    // BC-R135-COMPAT：LoginLoad 是 async（先讀 CSV 才建立 DOM），必須 await 後才能 checkScene。
+    unhooks.push(modApi.hookFunction('LoginLoad', 0, async (args, next) => {
+        const r = await next(args);
         // LoginLoad 後 CurrentScreen 已是 'Login'，立刻 checkScene 藏原生畫面、蓋上 LCE。
         // 原本的 setTimeout(…, 50) 那 50ms 內原生登入畫面全程可見，是「閃一下」主因之一。
         // 交給 checkScene 判斷（含直向 + verticalLogin），避免這裡與它的條件各寫一份。
