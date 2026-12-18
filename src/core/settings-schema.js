@@ -99,6 +99,10 @@ const NOTIFY_STYLE     = ['bubble', 'message', 'both'];         // 已有啟用�
 const NOTIFY_STYLE_LBL = ['so_n_bubble', 'so_n_message', 'so_n_both'];
 const NOTIFY_DURATION_MAX = 999;
 
+// 聊天室玩家名稱大小：倍率與字級上下限見 features/chat/name-size.js
+const NAME_SIZE     = ['hidden', 'small', 'default', 'large', 'max'];
+const NAME_SIZE_LBL = ['so_ns_hidden', 'so_ns_small', 'so_ns_default', 'so_ns_large', 'so_ns_max'];
+
 // 貼圖畫質：值即縮放比例的代號，實際比例見 features/performance.js 的 TEXTURE_SCALE
 const TEX_QUALITY     = ['normal', 'low', 'lowest'];
 const TEX_QUALITY_LBL = ['so_tq_normal', 'so_tq_low', 'so_tq_lowest'];
@@ -319,6 +323,13 @@ export const DEFAULT_FEATURE_SETTINGS = {
     profileLegacyUI: {
         label: 's_profileLegacyUI', desc: 'sd_profileLegacyUI',
         type: 'checkbox', value: false, category: 'ui', disabled: () => false, sideEffects: logChange('profileLegacyUI'),
+    },
+    // BC R135 起聊天室角色名稱字級隨角色縮放（人多時變小）。預設＝BC 原生，
+    // 其餘檔位由 features/chat/name-size.js 攔 DrawCharacterName 處理，改完即時生效。
+    chatNameSize: {
+        label: 's_chatNameSize', desc: 'sd_chatNameSize',
+        type: 'select', value: 'default', options: NAME_SIZE, optionLabels: NAME_SIZE_LBL,
+        category: 'ui', disabled: () => false, sideEffects: logChange('chatNameSize'),
     },
     // LCE 自己的介面配色。與 theme 分類（BC 主題）無關 —— 那邊染的是 BC 本體，
     // 這幾個染的是 LCE 自己畫出來的東西，所以主題關著也有效。

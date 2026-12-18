@@ -233,6 +233,10 @@
       "hash": "86574E7D",
       "file": "Scripts/Drawing.js"
     },
+    "DrawCharacterName": {
+      "hash": "1BA04DAB",
+      "file": "Scripts/Drawing.js"
+    },
     "DrawCheckbox": {
       "hash": "00FD87EB",
       "file": "Scripts/Drawing.js"
