@@ -26,6 +26,7 @@ import { installProfile } from './features/social/profile.js';
 import { installChat } from './features/chat/index.js';
 import { installChatAugments } from './features/chat/chat-augments.js';
 import { installChatScrollFreeze } from './features/chat/chat-scroll-freeze.js';
+import { installChatNameSize } from './features/chat/name-size.js';
 import { installWhisperTarget } from './features/chat/whisper-target.js';
 import { installPendingMessages } from './features/chat/pending-messages.js';
 import { installFriendPresence } from './features/social/friend-presence.js';
@@ -131,6 +132,7 @@ if (LCE_ALREADY_LOADED) {
                     ['設定副作用', postFeatureSettings],
                     ['行為', installBehaviors],
                     ['聊天', installChat],
+                    ['聊天室名稱大小', installChatNameSize],
                     ['安全詞保留權限', installSafeword],
                     ['信息凍結', installChatScrollFreeze],
                     ['本地訊息', installLocalMessages],

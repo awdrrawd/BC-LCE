@@ -26,7 +26,7 @@ The settings page has eleven categories, plus a separate trusted-origin manager 
 |---|---|
 | **Chat & Social** | Instant messenger, chat link / image embeds, rich profiles with edit protection, friend online/offline notifications, change others' poses, registered commands as buttons, italic whispers and automatic whisper-target reset, show sent messages while waiting for the server, message freeze, save and browse seen profiles… |
 | **BC Theme** | A port of Themed's coloring engine. Simple mode (main / accent / text colours) and advanced mode (every colour, status colours), interface and CJK fonts, colour palette slots. **Shared across accounts** |
-| **UI** | Horizontal login UI; vertical login, room search and chatroom UIs; colours for LCE system messages and notification bubbles. **Shared across accounts** |
+| **UI** | Horizontal login UI; vertical login, room search and chatroom UIs; chat room player name size (hidden / small / default / large / maximum); colours for LCE system messages and notification bubbles. **Shared across accounts** |
 | **Immersion** | Expression engine, automatic arousal expressions, activity expressions, text-emoticon expressions, open mouth when talking, anti-garble, anti-deafen, arousal growth boost, stutter when aroused, ECHO mouth pulling, richer sound effects, pet-suit actions… |
 | **Wardrobe** | Extended wardrobe (96 slots), configurable layer hiding (BETA), grant wardrobe |
 | **Performance** | Visible chat-log size with auto-pruning, texture quality (lower character resolution), staggered room character rebuilds (experimental), low frame-rate mode, FPS counter, drawing-cache clearing… |

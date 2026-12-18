@@ -78,6 +78,7 @@ WCE 對應實作：`functions/cacheClearer.ts`、`chatRoomWhisperFixes.ts`、`fr
   - `ChatRoomClick`／`ChatRoomKeyDown`／`ChatRoomResize` 改為委派 `ChatRoomActiveView`；`ChatRoomKeyDown` 回傳布林（LCE 的 Enter 相容 hook 已相容）。
   - `Layering._ResetClickListener` 改為只重設「目前分頁」（priority／translation／scale／rotate）；`layering-hide.js` 的重設 hook 因此只在 LCE 自己的 Hide 分頁（`activeTab === 'lce-hide'`）才清除 `wceOverrideHide`，在其他分頁按重設不會洗掉隱藏設定。
   - `ItemPropertiesValidate` 對 `PropertyData` 沒有條目的欄位改為原樣保留（且 `Item.js`／`Crafting.js` 白名單已收錄 `wceOverrideHide`），`layering-hide.js` 的還原 hook 在 R135 變成多餘但無害的保險。
+  - `DrawCharacterName` 為新函式（#7037 字級整合）：名稱字級由 `fontSizeZoom` 決定、預設等於角色縮放，房內人多時名稱變小。`chatNameSize` 設定（`features/chat/name-size.js`）只攔這個函式調整字級或隱藏，不改 `DrawCharacter`。
   - `ChatRoomMessageDisplay`（回覆元素改以 `ElementButton` 建構）、`Layering.Load`（root 已存在時直接重新顯示）函式本體有變，但 LCE 用到的參數與 DOM 結構不變，已逐項核對無需修改。
 - **R134**：`ExtendedItemInit`／`ValidationSanitizeProperties` 會以 `ItemPropertiesValidate` 驗證，`layering-hide.js` 為此保留 `wceOverrideHide` 相容處理（可移除時機：`PropertyData` 補上 `wceOverrideHide` 條目後）；原生資料頁 `InformationSheet` 的重新排版見 `social/info-sheet-layout.js`。
 
