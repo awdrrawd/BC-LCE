@@ -120,6 +120,36 @@ test('R134: ItemPropertiesValidate 洗掉 wceOverrideHide 後，合法的值會�
     assert.deepEqual(ret.value.wceOverrideHide, ['Panties']);
 });
 
+test('R135: 重設只在 LCE 的 Hide 分頁清除 wceOverrideHide，原生分頁的重設不能洗掉它', async () => {
+    const { rt, layering } = await setup({ hide: ['Bra', 'Panties'] });
+    const reset = rt.hooks.get('Layering._ResetClickListener');
+    for (const tab of ['priority', 'translation', 'scale', 'rotate']) {
+        layering.activeTab = tab;
+        layering.Item.Property.wceOverrideHide = ['Bra'];
+        let called = 0;
+        reset([{}], () => { called++; });
+        assert.deepEqual(layering.Item.Property.wceOverrideHide, ['Bra'], `${tab} 分頁的重設不該動隱藏設定`);
+        assert.equal(called, 1, `${tab} 分頁仍要交給原生重設`);
+    }
+    layering.activeTab = 'lce-hide';
+    layering.Item.Property.wceOverrideHide = ['Bra'];
+    let called = 0;
+    reset([{}], () => { called++; });
+    assert.equal(layering.Item.Property.wceOverrideHide, undefined);
+    assert.equal(called, 1, 'Hide 分頁也要呼叫原生重設（原生對未知分頁只會刷新角色）');
+    assert.deepEqual(rt.warnings, []);
+});
+
+test('R135: ItemPropertiesValidate 已原樣保留 wceOverrideHide 時不重複覆寫', async () => {
+    const { rt } = await setup({ hide: ['Bra'] });
+    rt.context.AssetGroupGet = (_family, name) => (['Bra', 'Panties'].includes(name) ? { Name: name } : null);
+    const validate = rt.hooks.get('ItemPropertiesValidate');
+    const passthrough = { value: { wceOverrideHide: ['Bra'], TranslationX: 1 }, status: 'ok', errorDescriptions: {} };
+    const ret = validate([{ wceOverrideHide: ['Bra'] }], () => passthrough);
+    assert.equal(ret, passthrough);
+    assert.deepEqual(ret.value.wceOverrideHide, ['Bra']);
+});
+
 test('Hide tab label and empty notice exist in every translation', async () => {
     const fs = await import('node:fs');
     for (const lang of ['CN', 'DE', 'EN', 'FR', 'RU', 'TW', 'UA']) {

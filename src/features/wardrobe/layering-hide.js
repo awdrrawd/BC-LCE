@@ -30,6 +30,7 @@ const CAP = 'layeringHide';            // 能力名（沿用 WCE 的字串，才
 const OVERRIDE_KEY = 'WCEOverrides';   // ExtensionSettings 鍵（與 WCE 相同，勿改）
 const HIDE_PROP = 'wceOverrideHide';   // item.Property 欄位（與 WCE 相同，勿改）
 const STYLE_ID = 'lce-layering-hide';
+const HIDE_TAB = 'lce-hide';  // Layering.activeTab 的值；原生分頁為 priority / translation / scale / rotate
 let hideTabContents = null;
 
 /** WCE 的圖層隱藏已開啟，因此由 WCE 接管。 */
@@ -231,30 +232,33 @@ export function installLayeringHide() {
             const button = ElementButton.Create(
                 'layering-tab-lce-hide',
                 () => {
-                    Layering.activeTab = 'lce-hide';
+                    Layering.activeTab = HIDE_TAB;
                     buildHideContent();
                     root.querySelectorAll('.layering-tab-button').forEach(tab => tab.setAttribute('aria-checked', String(tab === button)));
                 },
-                { ariaChecked: Layering.activeTab === 'lce-hide', role: 'menuitemradio' }
+                { ariaChecked: Layering.activeTab === HIDE_TAB, role: 'menuitemradio' }
             );
             button.classList.add('layering-tab-button');
             button.innerText = T('layeringHide_tab');
             rotateTab.after(button);
-            if (Layering.activeTab === 'lce-hide') buildHideContent();
+            if (Layering.activeTab === HIDE_TAB) buildHideContent();
         } catch (e) { console.warn(LOG, 'layeringHide UI 建立失敗:', e); }
         return ret;
     });
 
     // Native visibility/reload controls rebuild the active tab through this entry point.
     hook('Layering._GetTabContents', 10, (args, next) => {
-        if (args[0] === 'lce-hide' && lceOwnsLayeringHide() && hideTabContents) return [hideTabContents()];
+        if (args[0] === HIDE_TAB && lceOwnsLayeringHide() && hideTabContents) return [hideTabContents()];
         return next(args);
     });
 
-    // 「重設」按鈕：清掉 override、把勾選框全部勾回（同 WCE _ResetClickListener）
+    // 「重設」按鈕：清掉 override、把勾選框全部勾回（同 WCE _ResetClickListener）。
+    // BC-R135-COMPAT：R135 起原生重設只重設「目前分頁」（priority / translation / scale / rotate），
+    // 所以這裡也只在 LCE 自己的 Hide 分頁才清 override；在其他分頁按重設不可以順手洗掉隱藏設定。
+    // 原生對未知分頁是空操作（只會刷新角色），所以 Hide 分頁一定要由這個 hook 處理。
     hook('Layering._ResetClickListener', 10, (args, next) => {
         try {
-            if (lceOwnsLayeringHide() && CurrentScreen !== 'Crafting') {
+            if (lceOwnsLayeringHide() && CurrentScreen !== 'Crafting' && Layering?.activeTab === HIDE_TAB) {
                 if (Layering?.Item?.Property) delete Layering.Item.Property[HIDE_PROP];
                 document.querySelectorAll('input[name=checkbox-hide]').forEach((el) => { el.checked = true; });
             }
@@ -267,6 +271,9 @@ export function installLayeringHide() {
     // 會在開物品對話框、穿上、收到外觀時被靜默刪除。這裡在驗證後把「合法的」值放回去。
     // 只還原陣列且元素都是真實存在的部位名，不信任其他來源的任意內容。
     // 可移除時機：PropertyData 補上 wceOverrideHide 條目後（R133 沒人呼叫 Validate，此 hook 無作用）。
+    // R135 起 ItemPropertiesValidate 對「PropertyData 沒有條目」的欄位改為原樣保留（程式碼中仍標 TODO），
+    // 且 Item.js / Crafting.js 的白名單已收錄 wceOverrideHide，所以此 hook 在 R135 是多餘但無害的保險：
+    // 只在驗證結果缺少該欄位時才補回，BC 之後若收緊成「只保留有條目的欄位」也不會再洗掉。
     hook('ItemPropertiesValidate', 5, (args, next) => {
         const ret = next(args);
         try {
