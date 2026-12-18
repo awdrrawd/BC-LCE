@@ -64,7 +64,7 @@ WCE 對應實作：`functions/cacheClearer.ts`、`chatRoomWhisperFixes.ts`、`fr
 
 ### 原生功能與 LCE 的分工
 
-- **支援範圍**：只支援目前的 BC 版本（基準見 `scripts/bc-compat-baseline.json`，現為 R135Beta2；R135 正式版釋出後請重新 `--update`）。BC 不會退版，因此 R132／R133 以前才有的差異（`Icons/Small/`、`DrawGetImage` 回傳 `<img>`、`ControllerAddActiveArea`、畫布式 `OnlineProfile`、R129 圖層版面、`LoginDoLogin` 缺席、表情佇列缺失等）都已移除，不再提供退路。
+- **支援範圍**：只支援目前的 BC 版本（基準見 `scripts/bc-compat-baseline.json`，現為 R135 正式版；BC 釋出新版後請重新 `--update`）。BC 不會退版，因此 R132／R133 以前才有的差異（`Icons/Small/`、`DrawGetImage` 回傳 `<img>`、`ControllerAddActiveArea`、畫布式 `OnlineProfile`、R129 圖層版面、`LoginDoLogin` 缺席、表情佇列缺失等）都已移除，不再提供退路。
 - **衣櫃（R132 起）**：原生衣櫃已內建角色預覽、身體部位選項與覆蓋確認，LCE 的「私人衣櫃」與「確認覆蓋」已移除，不再接管這個畫面。保留延伸衣櫃（`FBCWardrobe` 額外 72 格，與前 24 格分開保存）、圖層隱藏與直接獲得衣櫃。
 - **圖示與圖片**：表情與活動圖示在 `Icons/Expressions/`、`Icons/Activity/`，染色政策見 `features/theme/image-policy.js`；`DrawGetImage` 回傳 `ImageBitmap`（尚未載入時為 `undefined`）。
 - **表情佇列**：採用 WCE commit `e276826`（`KittenApps/WCE`）的修正，`Player.ExpressionQueue` 清除時設成空陣列而不是刪除屬性。R134 的 `StruggleMinigameHandleExpression` 已自行處理缺失佇列（`?? []`），不再需要額外 hook。
@@ -76,6 +76,9 @@ WCE 對應實作：`functions/cacheClearer.ts`、`chatRoomWhisperFixes.ts`、`fr
   - `DrawRect`／`DrawEmptyRect`／`DrawText`／`DrawArousalMeter`／`DrawCharacter` 多了離屏 `canvas` 參數（`DrawCharacter` 改為 options 物件）。主題 hook 改色時原樣轉傳尾端參數，且不再強制 `DrawEmptyRect` 粗細為 2。
   - `LoginLoad` 為 async；登入頁 hook 改為 await 後才 `checkScene`。
   - `ChatRoomClick`／`ChatRoomKeyDown`／`ChatRoomResize` 改為委派 `ChatRoomActiveView`；`ChatRoomKeyDown` 回傳布林（LCE 的 Enter 相容 hook 已相容）。
+  - `Layering._ResetClickListener` 改為只重設「目前分頁」（priority／translation／scale／rotate）；`layering-hide.js` 的重設 hook 因此只在 LCE 自己的 Hide 分頁（`activeTab === 'lce-hide'`）才清除 `wceOverrideHide`，在其他分頁按重設不會洗掉隱藏設定。
+  - `ItemPropertiesValidate` 對 `PropertyData` 沒有條目的欄位改為原樣保留（且 `Item.js`／`Crafting.js` 白名單已收錄 `wceOverrideHide`），`layering-hide.js` 的還原 hook 在 R135 變成多餘但無害的保險。
+  - `ChatRoomMessageDisplay`（回覆元素改以 `ElementButton` 建構）、`Layering.Load`（root 已存在時直接重新顯示）函式本體有變，但 LCE 用到的參數與 DOM 結構不變，已逐項核對無需修改。
 - **R134**：`ExtendedItemInit`／`ValidationSanitizeProperties` 會以 `ItemPropertiesValidate` 驗證，`layering-hide.js` 為此保留 `wceOverrideHide` 相容處理（可移除時機：`PropertyData` 補上 `wceOverrideHide` 條目後）；原生資料頁 `InformationSheet` 的重新排版見 `social/info-sheet-layout.js`。
 
 ### BC 掛鉤檢查（`npm run check:bc`）

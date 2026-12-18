@@ -1,5 +1,5 @@
 {
-  "gameVersion": "R135Beta2",
+  "gameVersion": "R135",
   "functions": {
     "ActivityCheckPrerequisites": {
       "hash": "2E8F2D62",
@@ -114,7 +114,7 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomMessageDisplay": {
-      "hash": "98AEE505",
+      "hash": "A06CD1B1",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomMessageNameClick": {
@@ -310,11 +310,11 @@
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "ItemPropertiesValidate": {
-      "hash": "93881541",
+      "hash": "46270D95",
       "file": "Scripts/Item.js"
     },
     "Layering.Load": {
-      "hash": "2F1C0EDB",
+      "hash": "B91CF2A0",
       "file": "Scripts/Layering.js"
     },
     "Layering._GetTabContents": {
@@ -322,7 +322,7 @@
       "file": "Scripts/Layering.js"
     },
     "Layering._ResetClickListener": {
-      "hash": "CBE28EA4",
+      "hash": "C2ADE3EE",
       "file": "Scripts/Layering.js"
     },
     "LoginClick": {
