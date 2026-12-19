@@ -19,10 +19,10 @@
     "check:i18n": "node scripts/sync-i18n.mjs --check"
   },
   "devDependencies": {
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "concurrently": "^10.1.0",
-    "sass": "^1.108.2",
-    "vite": "^8.4.1"
+    "sass": "^1.109.0",
+    "vite": "^8.4.2"
   },
   "dependencies": {
     "idb": "^8.0.4"
