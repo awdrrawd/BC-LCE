@@ -46,6 +46,7 @@ import { installPerformance } from './features/performance/index.js';
 import { installCheats } from './features/safety/cheats.js';
 import { installMisc } from './features/misc.js';
 import { installBcxCurseHotfix, bcxCurseHotfixApi } from './features/hotfix/bcx-curse.js';
+import { installBcxSeeingWhitelistHotfix } from './features/hotfix/bcx-seeing-whitelist.js';
 import { installEchoMouthPull } from './features/echo-mouth-pull.js';
 import { installChatQol, installPetsuitSync } from './features/chat-qol.js';
 import { installAnimalAnimations } from './features/animal/index.js';
@@ -146,6 +147,7 @@ if (LCE_ALREADY_LOADED) {
                     ['效能', installPerformance],
                     ['雜項', installMisc],
                     ['BCX 詛咒熱修', installBcxCurseHotfix],
+                    ['BCX 視覺白名單熱修', installBcxSeeingWhitelistHotfix],
                     ['Echo 嘴部牽引', installEchoMouthPull],
                     ['聊天互動', installChatQol],
                     ['寵物服同步', installPetsuitSync],

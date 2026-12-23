@@ -155,8 +155,8 @@ test('animal rows and tabs stay left of the preview block (right edge ≤ 1460)'
 test('hotfix page: arousal-meter row first at X300, BCX group one row lower and +80px right, Escape leaves modal in control', async () => {
     const { rt, t } = await setup();
     const rows = t.layouts('hotfix', 0);
-    assert.deepEqual(Array.from(rows, row => row.entry[0]), ['hideArousalMeter', 'bcxCurseHotfixCheck', 'bcxCurseHotfix', 'bcxCurseHotfixSub']);
-    const [meter, check, hotfix, sub] = rows;
+    assert.deepEqual(Array.from(rows, row => row.entry[0]), ['hideArousalMeter', 'bcxCurseHotfixCheck', 'bcxCurseHotfix', 'bcxCurseHotfixSub', 'bcxSeeingWhitelist']);
+    const [meter, check, hotfix, sub, whitelist] = rows;
     // 興奮條：BCX 原本的位置（第一列），左勾選箱、右標題
     assert.deepEqual([meter.x, meter.y], [300, 225]);
     assert.equal(meter.entry[1].type, 'checkbox');
@@ -164,6 +164,7 @@ test('hotfix page: arousal-meter row first at X300, BCX group one row lower and 
     assert.deepEqual([check.x, check.y], [830, 306]);
     assert.deepEqual([hotfix.x, hotfix.y], [440, 387]);
     assert.deepEqual([sub.x, sub.y], [880, 387]);
+    assert.deepEqual([whitelist.x, whitelist.y], [300, 468]);
     assert.equal(check.entry[1].disabled({}), false);
     assert.ok(hotfix.x + hotfix.width <= sub.x);
     assert.ok(sub.x + sub.width <= 1900);

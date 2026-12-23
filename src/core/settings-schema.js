@@ -697,6 +697,12 @@ export const DEFAULT_FEATURE_SETTINGS = {
     // global: true —— 分類是 hidden，但內容純粹是主題色。主題已改全域共用，
     // 快照若留在各帳號，會變成「在 A 帳號存的主題到 B 帳號讀不到」。
     themeSlots: { type: 'hidden', value: [null, null, null], category: 'hidden', global: true, disabled: () => false },
+    // BCX 視覺白名單在超過 10 人時的分頁錯誤（見 features/hotfix/bcx-seeing-whitelist.js）。
+    bcxSeeingWhitelist: {
+        label: 's_bcxSeeingWhitelistHotfix', desc: 'sd_bcxSeeingWhitelistHotfix',
+        type: 'select', value: 'whitelist', options: ['whitelist', 'all'], optionLabels: ['so_bcxwl_whitelist', 'so_bcxwl_all'],
+        category: 'hotfix', withToggle: true, toggleDefault: false, disabled: () => false, sideEffects: logChange('bcxSeeingWhitelist'),
+    },
     
     // 動物動畫的狀態儲存 (Ears, Tails, Wings)
     animalEarsState1: { type: 'object', value: null, category: 'hidden', disabled: () => false },
