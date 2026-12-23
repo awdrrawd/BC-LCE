@@ -27,6 +27,8 @@
     "btn_register": "Charakter erstellen",
     "btn_language": "Sprache",
     "btn_settings": "Einstellungen",
+    "tip_lce_disable": "LCE-Anmeldebildschirm deaktivieren",
+    "tip_lce_enable": "Zum LCE-Anmeldebildschirm wechseln",
     "privacy_note": "Accounts sind AES-GCM-verschlüsselt und nur lokal gespeichert",
     "acct_area": "Account",
     "acct_name": "Name",

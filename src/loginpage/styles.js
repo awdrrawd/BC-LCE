@@ -169,6 +169,21 @@ export function injectLoginStyles() {
 .lce-btn.primary:hover { background:rgba(var(--lce-login-accent-rgb,114,20,255),0.45); }
 .lce-btn:disabled { opacity:0.4; cursor:default; box-shadow:none; }
 
+/* ── 停用 LCE 的圖示鈕 ── */
+#lce-btn-disable { padding:0; }
+#lce-btn-disable svg { width:30px; height:30px; display:block; }
+
+/* ── BC 原生登入頁上的切回鈕（不在 stage 內；位置與字級由 native-switch.js 對齊語系選單） ── */
+#lce-btn-native-switch {
+    position:fixed; box-sizing:border-box;
+    display:flex; align-items:center; gap:0.3em;
+    margin:0; padding:0 0.5em; cursor:pointer; white-space:nowrap;
+    background:#fff; color:#000; border:var(--border-width,2px) solid #000;
+    font-family:Arial,sans-serif; line-height:1;
+}
+#lce-btn-native-switch:hover { background:#0ff; }
+#lce-btn-native-switch svg { width:1.3em; height:1.3em; }
+
 /* ── 語言下拉 ── */
 .lce-select {
     pointer-events:auto; cursor:pointer;
@@ -447,6 +462,10 @@ export function injectLoginStyles() {
 #lce-stage[data-orient="portrait"] #lce-btn-settings {
     padding:0 18px !important; height:38px !important; font-size:16px !important;
 }
+#lce-stage[data-orient="portrait"] #lce-btn-disable {
+    width:38px !important; height:38px !important; flex-shrink:0;
+}
+#lce-stage[data-orient="portrait"] #lce-btn-disable svg { width:22px; height:22px; }
 /* row 在橫式必須完全透明：不佔位、不攔點擊，子元素照舊絕對定位 */
 #lce-stage[data-orient="landscape"] .lce-row { position:static; pointer-events:none; }
     `);

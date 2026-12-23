@@ -27,6 +27,8 @@
     "btn_register": "Создать персонажа",
     "btn_language": "Язык",
     "btn_settings": "Настройки",
+    "tip_lce_disable": "Отключить экран входа LCE",
+    "tip_lce_enable": "Перейти на экран входа LCE",
     "privacy_note": "Аккаунты зашифрованы AES-GCM и хранятся только локально",
     "acct_area": "Аккаунт",
     "acct_name": "Имя",

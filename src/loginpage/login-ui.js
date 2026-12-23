@@ -8,7 +8,7 @@ import {
     CANVAS_W, CANVAS_H, ICON_PERSON, ICON_LOCK, LOGIN_REQUEST_EVENT, WALLPAPER_UPLOAD_SENTINEL,
 } from '../core/constants.js';
 import { S, saveSettings, loadSettings } from './state.js';
-import { T, i18nText, i18nPlaceholder, refreshI18n } from '../core/i18n.js';
+import { T, i18nText, i18nPlaceholder, i18nTitle, refreshI18n } from '../core/i18n.js';
 import { mk, place, getCanvas, isLandscape, isPortrait } from '../core/util.js';
 import { getFeature, setFeature } from '../core/feature-settings.js';
 import { previewLoginAccent, clearLoginAccentPreview } from '../features/theme/ui-colors.js';
@@ -16,6 +16,8 @@ import { addOrUpdateAccount } from '../storage/accounts.js';
 import { cacheReconnectPassword } from '../storage/reconnect-credentials.js';
 import { saveWallpaper, deleteWallpaper } from '../storage/wallpaper.js';
 import { hideBC, showBC } from './bc.js';
+import { ICON_CARDS } from '../assets/icons.js';
+import { syncNativeSwitch, removeNativeSwitch } from './native-switch.js';
 import { applyBackground, handleBackgroundError, disposeBackground } from './background.js';
 import { buildCarousel, destroyCarousel, setCarouselAxis } from './account-carousel.js';
 import { buildSettingsOverlay, toggleSettings, closeSettings, applyShowSettings } from './settings-ui.js';
@@ -117,13 +119,19 @@ function buildUI() {
     const note = mk('div'); note.className = 'lce-text lce-note'; i18nText(note, 'privacy_note');
     place(note, 184, 750, 460, 30, 18); stage.appendChild(note);
 
-    // ── 語言 / 設定（同樣包 row，供直式併排） ──
+    // ── 語言 / 設定 / 停用（同樣包 row，供直式併排） ──
+    // 橫式三者合計要對齊上方表單的 210～610（寬 400、間距 10），增減按鈕時一起重算。
     const bottomRow = mk('div', '', { id: 'lce-row-bottom' }); bottomRow.className = 'lce-row';
     const langSel = mk('select', '', { id: 'lce-lang-select' }); langSel.className = 'lce-select';
-    place(langSel, 210, 850, 210, 50, 22); bottomRow.appendChild(langSel);
+    place(langSel, 210, 850, 200, 50, 22); bottomRow.appendChild(langSel);
 
     const settBtn = mk('button', '', { id: 'lce-btn-settings' }); settBtn.className = 'lce-btn'; i18nText(settBtn, 'btn_settings');
-    place(settBtn, 455, 850, 160, 50, 22); bottomRow.appendChild(settBtn);
+    place(settBtn, 420, 850, 130, 50, 22); bottomRow.appendChild(settBtn);
+
+    // 停用 LCE 登入介面（只有圖示）
+    const offBtn = mk('button', '', { id: 'lce-btn-disable', type: 'button', innerHTML: ICON_CARDS }); offBtn.className = 'lce-btn';
+    i18nTitle(offBtn, 'tip_lce_disable');
+    place(offBtn, 560, 850, 50, 50); bottomRow.appendChild(offBtn);
     stage.appendChild(bottomRow);
 
     // ── 帳號區（摩天輪；無外框，H 加高、垂直置中於畫面） ──
@@ -184,6 +192,7 @@ function bindEvents() {
     });
 
     document.getElementById('lce-btn-settings').addEventListener('click', toggleSettings);
+    document.getElementById('lce-btn-disable').addEventListener('click', () => setLoginEnhance(false));
 
     // 語言切換：優先透過 BC 原生 dropdown，觸發完整切換流程
     document.getElementById('lce-lang-select').addEventListener('change', function () {
@@ -342,6 +351,7 @@ function doLogin() {
 // ── 狀態列同步（讀取 BC 登入狀態） ────────────────────────────────────────
 
 function syncStatus() {
+    fitSettingsLabel();
     const el = document.getElementById('lce-status');
     if (!el) return;
 
@@ -371,6 +381,24 @@ function syncStatus() {
             && !(typeof LoginSubmitted !== 'undefined' && LoginSubmitted);
         if (loginBtn.disabled === canLogin) loginBtn.disabled = !canLogin;
     }
+}
+
+/**
+ * 橫式的「設定」鈕寬度固定，德文、烏克蘭文等較長的翻譯放不下時縮小字級。
+ * 直式由 styles.js 以 !important 指定字級、寬度隨文字，不受這裡影響。
+ */
+function fitSettingsLabel() {
+    const btn = document.getElementById('lce-btn-settings');
+    if (!btn?.offsetWidth) return;
+    const key = `${S.stageEl?.dataset.orient}|${btn.textContent}`;
+    if (btn.dataset.lceFit === key) return;
+    btn.dataset.lceFit = key;
+    btn.style.fontSize = '22px';
+    const range = document.createRange();
+    range.selectNodeContents(btn);
+    // 兩個 rect 都含 stage 的縮放，相除後與縮放無關
+    const ratio = range.getBoundingClientRect().width / btn.getBoundingClientRect().width;
+    if (ratio > 0.92) btn.style.fontSize = `${Math.floor(22 * 0.92 / ratio)}px`;
 }
 
 // ── stage 定位（每幀由 DrawProcess hook 呼叫，數值不變時不重寫避免 reflow） ──
@@ -418,7 +446,8 @@ function lceApply() {
     if (S.active) return;
     S.active = true;
     S.settings = loadSettings(); // 確保讀到最新設定
-    buildUI();
+    if (document.getElementById('lce-stage')) refreshBuiltUI();
+    else buildUI();
     hideBC();
     applyBackground();
     applyShowSettings();
@@ -430,6 +459,19 @@ function lceApply() {
     S.lastStatusError = null;
     lceLayout();
     S.statusTimer = setInterval(syncStatus, 500);
+}
+
+/**
+ * 重新啟用已建好的 UI：停用期間使用者可能在原生頁換過語系，
+ * 或用切換鈕改過開關，畫面上的舊值要跟著更新。
+ */
+function refreshBuiltUI() {
+    buildLanguageSelect();
+    refreshI18n();
+    for (const [id, key] of [['lce-set-horizontal', 'horizontalLogin'], ['lce-set-vertical', 'verticalLogin']]) {
+        const box = document.getElementById(id);
+        if (box) box.checked = !!getFeature(key);
+    }
 }
 
 export function lceRemove() {
@@ -451,6 +493,7 @@ export function destroyLoginUI() {
     disposeBackground();
     window.removeEventListener(LOGIN_REQUEST_EVENT, doLogin);
     lceRemove();
+    removeNativeSwitch();
     destroyCarousel();
     document.getElementById('lce-stage')?.remove();
     document.getElementById('lce-bg-base')?.remove();
@@ -474,6 +517,15 @@ export function checkScene() {
     const scr = typeof CurrentScreen !== 'undefined' ? CurrentScreen : '';
     if (scr === 'Login' && shouldEnhance()) { if (!S.active) lceApply(); }
     else if (S.active) lceRemove();
+
+    if (scr === 'Login' && !S.active) syncNativeSwitch(() => setLoginEnhance(true));
+    else removeNativeSwitch();
+}
+
+/** 切換鈕：只改目前螢幕方向的開關（與設定頁是同一份值），並立即套用。 */
+function setLoginEnhance(enabled) {
+    setFeature(isLandscape() ? 'horizontalLogin' : 'verticalLogin', enabled);
+    checkScene();
 }
 
 // ── 視窗尺寸事件 ──────────────────────────────────────────────────────────

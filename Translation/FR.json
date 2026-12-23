@@ -27,6 +27,8 @@
     "btn_register": "Créer un personnage",
     "btn_language": "Langue",
     "btn_settings": "Paramètres",
+    "tip_lce_disable": "Désactiver l’écran de connexion LCE",
+    "tip_lce_enable": "Passer à l’écran de connexion LCE",
     "privacy_note": "Les comptes sont chiffrés en AES-GCM et stockés uniquement en local",
     "acct_area": "Compte",
     "acct_name": "Nom",
