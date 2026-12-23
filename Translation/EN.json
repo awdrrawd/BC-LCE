@@ -73,6 +73,8 @@
     "btn_register": "Create character",
     "btn_language": "Language",
     "btn_settings": "Settings",
+    "tip_lce_disable": "Disable the LCE login screen",
+    "tip_lce_enable": "Switch to the LCE login screen",
     "privacy_note": "Accounts are AES-GCM encrypted and stored locally only",
     "acct_area": "Account",
     "acct_name": "Name",

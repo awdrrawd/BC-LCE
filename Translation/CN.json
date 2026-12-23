@@ -27,6 +27,8 @@
     "btn_register": "创建人物",
     "btn_language": "语言",
     "btn_settings": "设置",
+    "tip_lce_disable": "停用 LCE 登录界面",
+    "tip_lce_enable": "切换为 LCE 登录界面",
     "privacy_note": "账号采用AES-GCM加密，仅存于本地",
     "acct_area": "账号",
     "acct_name": "名称",

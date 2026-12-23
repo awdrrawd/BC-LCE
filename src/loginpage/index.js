@@ -13,6 +13,7 @@ import { scheduleProfileCapture } from './profile-capture.js';
 import {
     checkScene, lceRemove, lceLayout, handleResize, destroyLoginUI,
 } from './login-ui.js';
+import { removeNativeSwitch } from './native-switch.js';
 import { reportOnce } from '../core/diagnostics.js';
 
 let unhooks = [];
@@ -51,6 +52,7 @@ export function installLoginPage() {
 
     unhooks.push(modApi.hookFunction('LoginUnload', 0, (args, next) => {
         lceRemove();
+        removeNativeSwitch();
         return next(args);
     }));
 

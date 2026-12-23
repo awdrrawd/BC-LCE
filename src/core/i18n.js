@@ -60,9 +60,12 @@ export function T(key) {
 /** 標記元素的 i18n key，供語言切換後即時重刷 */
 export function i18nText(el, key) { el.textContent = T(key); el.dataset.lceKey = key; }
 export function i18nPlaceholder(el, key) { el.setAttribute('placeholder', T(key)); el.dataset.lcePhKey = key; }
+/** 只有圖示的按鈕：翻譯放在提示文字與無障礙名稱，不能動 textContent */
+export function i18nTitle(el, key) { el.title = T(key); el.setAttribute('aria-label', el.title); el.dataset.lceTitleKey = key; }
 
 /** 重刷所有帶 i18n 標記的節點 */
 export function refreshI18n() {
     document.querySelectorAll('[data-lce-key]').forEach(el => { el.textContent = T(el.dataset.lceKey); });
     document.querySelectorAll('[data-lce-ph-key]').forEach(el => { el.setAttribute('placeholder', T(el.dataset.lcePhKey)); });
+    document.querySelectorAll('[data-lce-title-key]').forEach(el => { i18nTitle(el, el.dataset.lceTitleKey); });
 }
