@@ -45,6 +45,7 @@ import { installArousal } from './features/expressions/arousal.js';
 import { installPerformance } from './features/performance/index.js';
 import { installCheats } from './features/safety/cheats.js';
 import { installMisc } from './features/misc.js';
+import { installHideProfileNames } from './features/hide-profile-names.js';
 import { installBcxCurseHotfix, bcxCurseHotfixApi } from './features/hotfix/bcx-curse.js';
 import { installBcxSeeingWhitelistHotfix } from './features/hotfix/bcx-seeing-whitelist.js';
 import { installEchoMouthPull } from './features/echo-mouth-pull.js';
@@ -146,6 +147,7 @@ if (LCE_ALREADY_LOADED) {
                     ['慾望', installArousal],
                     ['效能', installPerformance],
                     ['雜項', installMisc],
+                    ['個人頁面隱藏名稱', installHideProfileNames],
                     ['BCX 詛咒熱修', installBcxCurseHotfix],
                     ['BCX 視覺白名單熱修', installBcxSeeingWhitelistHotfix],
                     ['Echo 嘴部牽引', installEchoMouthPull],

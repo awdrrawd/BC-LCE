@@ -674,10 +674,15 @@ export const DEFAULT_FEATURE_SETTINGS = {
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('coversWithoutBed'),
     },
     // 註：指令系統（/lce、/w、/beep…）沒有開關 —— 它是必要功能，一律啟用。
+    // 個人資料、偏好設定等頁面不畫角色腳下的名稱（見 features/hide-profile-names.js）。預設啟用。
+    hideProfileNames: {
+        label: 's_hideProfileNames', desc: 'sd_hideProfileNames',
+        type: 'checkbox', value: true, category: 'misc', disabled: () => false, sideEffects: logChange('hideProfileNames'),
+    },
 
     // ───────────────────────── hotfix 熱修 ─────────────────────────
     // 這一頁不只放 BCX 熱修，所以頁面第一列留給其他熱修／修正項（版面座標見 settings-page.js 的 settingLayouts）。
-    // 隱藏興奮條（含掛在 DrawArousalMeter 上的第三方 HUD）於衣櫃/檔案/對話框（見 features/hidden-arousal.js）。預設關閉。
+    // 隱藏興奮條（含掛在 DrawArousalMeter 上的第三方 HUD）於聊天室角色對話畫面（見 docs/hidden-arousal.md）。預設關閉。
     hideArousalMeter: {
         label: 's_hideArousalMeter', desc: 'sd_hideArousalMeter',
         type: 'checkbox', value: false, category: 'hotfix', disabled: () => false, sideEffects: logChange('hideArousalMeter'),

@@ -275,7 +275,7 @@ test('preview needs both poses; clear stops drawing; draw forwards to DrawCharac
     assert.equal(ctl.play('Ears'), false);
     ctl.draw(1490, 180, 0.6);
     assert.equal(calls.draws.length, 1);
-    assert.deepEqual(calls.draws[0].slice(1), [1490, 180, 0.6, false]);
+    assert.equal(JSON.stringify(calls.draws[0].slice(1)), JSON.stringify([1490, 180, 0.6, { respectHeightRatio: false, drawName: false }]));
     ctl.clear();
     ctl.draw(1490, 180, 0.6);
     assert.equal(calls.draws.length, 1);
