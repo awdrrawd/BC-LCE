@@ -103,7 +103,7 @@ export function createAnimalPreview(now = () => performance.now()) {
         draw(x, y, zoom) {
             if (!character) return;
             this.update();
-            DrawCharacter(character, x, y, zoom, false);
+            DrawCharacter(character, x, y, zoom, { respectHeightRatio: false, drawName: false });
         },
 
         clear() { run = null; character = null; },
