@@ -317,6 +317,10 @@
       "hash": "084BE790",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
+    "InventoryPrerequisiteMessage": {
+      "hash": "ACDE0AE1",
+      "file": "Scripts/Inventory.js"
+    },
     "ItemPropertiesValidate": {
       "hash": "46270D95",
       "file": "Scripts/Item.js"

@@ -177,6 +177,8 @@
     "sd_chatScrollFreeze": "Met en mémoire tampon les messages entrants pendant que vous consultez l'historique ; se relâche quand vous revenez en bas ou envoyez un message (rechargez la page pour désactiver).",
     "s_safewordKeepPermission": "Le safeword ne change pas les permissions",
     "sd_safewordKeepPermission": "Lors de l’utilisation d’un mot de sécurité, les autorisations d’interaction ne seront pas automatiquement restreintes à « liste blanche et au-dessus » (le paramètre d’origine « tout le monde / sauf liste noire » restera inchangé).",
+    "s_coversWithoutBed": "Couverture sans lit",
+    "sd_coversWithoutBed": "Utiliser la couverture de l’emplacement en haut à droite sans lit ni berceau. Il faut toujours posséder l’objet Lit pour qu’elle soit proposée.",
     "augment_embed": "(intégration)",
     "augment_trust_session": "Faire confiance à cette session",
     "augment_trust_prompt": "Voulez-vous ajouter {origin} aux origines de confiance ? (cette session uniquement)",
