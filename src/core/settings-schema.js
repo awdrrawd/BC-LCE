@@ -668,6 +668,11 @@ export const DEFAULT_FEATURE_SETTINGS = {
         label: 's_profileAddonQuery', desc: 'sd_profileAddonQuery',
         type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('profileAddonQuery'),
     },
+    // 沒有床／嬰兒床也能使用被子（ItemAddon 的 Covers，見 features/misc.js）。預設關閉。
+    coversWithoutBed: {
+        label: 's_coversWithoutBed', desc: 'sd_coversWithoutBed',
+        type: 'checkbox', value: false, category: 'misc', disabled: () => false, sideEffects: logChange('coversWithoutBed'),
+    },
     // 註：指令系統（/lce、/w、/beep…）沒有開關 —— 它是必要功能，一律啟用。
 
     // ───────────────────────── hotfix 熱修 ─────────────────────────

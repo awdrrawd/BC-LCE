@@ -1,10 +1,12 @@
 import { createSocketBinding } from '../core/lifecycle.js';
 import { createHook } from '../core/hooks.js';
+import { getFeature } from '../core/feature-settings.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 雜項
 //   插件版本辨識            LCE Hello 只交換版本與能力；完整插件清單交由 BC 原廠遠端查詢
 //   ghostNewUsers            自動 ghost + 黑名單「異常新」的帳號（防惡意機器人）
 //   customContentDomainCheck 房間自訂背景/音樂來自第三方網域時先確認再載入
+//   coversWithoutBed         沒有床／嬰兒床也能使用被子
 // （confirmLeave 在 behaviors.js；relogin 見說明）
 // 移植自 WCE shareAddons.ts / autoGhostBroadcast.ts / customContentDomainCheck.js
 // ════════════════════════════════════════════════════════════════════════════
@@ -42,6 +44,15 @@ let installed = false;
 export function installMisc() {
     if (installed) return;
     installed = true;
+
+    // ── 沒有床也能使用被子 ──
+    // 只對 ItemAddon 的 Covers 略過 OnBed；床上繩索、束帶等其他床用道具維持原限制。
+    hook('InventoryPrerequisiteMessage', 0, (args, next) => {
+        const [, prerequisite, asset] = args;
+        if (prerequisite === 'OnBed' && asset?.Name === 'Covers' && asset.Group?.Name === 'ItemAddon'
+            && getFeature('coversWithoutBed')) return '';
+        return next(args);
+    });
 
     // ── 阻止整包 ExtensionSettings 被原樣回傳 ──
     // 登入時的 Player.ExtensionSettings 是伺服器剛下發的資料，不需要在初始化時

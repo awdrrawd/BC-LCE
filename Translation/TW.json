@@ -177,6 +177,8 @@
     "sd_chatScrollFreeze": "査看歷史訊息時暫存新進訊息，捲回底部或送出訊息即解除 (停用時需重整頁面)。",
     "s_safewordKeepPermission": "安全詞不變更互動權限",
     "sd_safewordKeepPermission": "使用安全詞時，不會自動將互動權限收緊到「白名單以上」（原本設定為「所有人／黑名單除外」將維持不變）。",
+    "s_coversWithoutBed": "沒有床也能使用被子",
+    "sd_coversWithoutBed": "不需要床或嬰兒床，就能在右上角的道具欄使用被子。仍需擁有「床」這項道具，清單才會出現被子。",
     "augment_embed": "(嵌入)",
     "augment_trust_session": "本次連線信任此來源",
     "augment_trust_prompt": "要把 {origin} 加入信任來源嗎？（僅本次連線）",

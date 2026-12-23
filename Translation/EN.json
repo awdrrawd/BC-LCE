@@ -224,6 +224,8 @@
     "sd_chatScrollFreeze": "Buffers incoming messages while you review history; releases when you scroll back to the bottom or send a message (reload the page to disable).",
     "s_safewordKeepPermission": "Safeword keeps interaction permission",
     "sd_safewordKeepPermission": "When using a safe word, the interaction permissions will not be automatically tightened to “whitelist and above” (the original setting of “everyone / except blacklist” will remain unchanged).",
+    "s_coversWithoutBed": "Use blanket without a bed",
+    "sd_coversWithoutBed": "Use the blanket from the top-right item slot without a bed or crib. You still need to own the Bed item for the blanket to be listed.",
     "augment_embed": "(embed)",
     "augment_trust_session": "Trust this session",
     "augment_trust_prompt": "Do you want to add {origin} to trusted origins? (this session only)",

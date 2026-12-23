@@ -177,6 +177,8 @@
     "sd_chatScrollFreeze": "Puffert eingehende Nachrichten, während du den Verlauf durchsiehst; wird gelöst, sobald du wieder nach unten scrollst oder eine Nachricht sendest (zum Deaktivieren die Seite neu laden).",
     "s_safewordKeepPermission": "Safeword ändert Interaktionsrechte nicht",
     "sd_safewordKeepPermission": "Bei Verwendung eines Safewords wird die Interaktionsberechtigung nicht automatisch auf „nur Whitelist“ eingeschränkt (die ursprüngliche Einstellung „Alle / außer Blacklist“ bleibt unverändert).",
+    "s_coversWithoutBed": "Decke ohne Bett verwenden",
+    "sd_coversWithoutBed": "Die Decke im oberen rechten Gegenstandsfeld ohne Bett oder Kinderbett verwenden. Der Gegenstand „Bett“ muss weiterhin in deinem Besitz sein.",
     "augment_embed": "(Einbettung)",
     "augment_trust_session": "Dieser Sitzung vertrauen",
     "augment_trust_prompt": "Möchtest du {origin} zu den vertrauenswürdigen Quellen hinzufügen? (nur diese Sitzung)",
