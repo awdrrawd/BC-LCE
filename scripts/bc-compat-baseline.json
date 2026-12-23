@@ -161,6 +161,10 @@
       "hash": "AB7C054C",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
+    "ChatRoomUpdateDisplay": {
+      "hash": "18147A4B",
+      "file": "Screens/Online/ChatRoom/ChatRoom.js"
+    },
     "ChatSearchLoad": {
       "hash": "E21D9FE8",
       "file": "Screens/Online/ChatSearch/ChatSearch.js"

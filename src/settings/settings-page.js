@@ -122,6 +122,7 @@ function settingLayouts() {
             bcxCurseHotfixCheck: [750 + dx, Y_START + Y_INC, 300],
             bcxCurseHotfix: [360 + dx, Y_START + 2 * Y_INC, 400],
             bcxCurseHotfixSub: [800 + dx, Y_START + 2 * Y_INC, 800],
+            bcxSeeingWhitelist: [300, Y_START + 3 * Y_INC, 940],
         };
         return entries.map((entry, index) => {
             const [x, y, width] = positions[entry[0]] || [300, Y_START + (index + 3) * Y_INC, 1200];
