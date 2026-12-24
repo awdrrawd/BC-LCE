@@ -7,8 +7,10 @@
 export const PANEL_X = 200;
 export const PANEL_Y = 180;
 export const PANEL_W = 1600;
-/** 所有面板上方分頁列的高度（canvas 分頁、容量分頁、域名標題列一致）。 */
+/** 分頁格高度（canvas 分頁、容量分頁一致）。 */
 export const PANEL_TAB_H = 65;
+/** 左側分頁欄寬度（主題 / UI / 沉浸 / 動物 / 容量 一致）。 */
+export const SIDE_TAB_W = 260;
 /** 主題 / UI / 沉浸 / 動物 面板高度。 */
 export const PANEL_H = 650;
 /** 容量 / 域名 面板高度（DOM，內容可捲動）。 */

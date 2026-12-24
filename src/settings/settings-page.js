@@ -11,9 +11,10 @@ import { T } from '../core/i18n.js';
 import { langFlag, openLanguageDropdown, openFontPicker, promptInput, openColorPicker } from './pickers.js';
 import { currentGameLanguage } from '../game/language.js';
 import { openStorageManager, closeStorageManager, closeStorageManagerLayer, isStorageManagerOpen, positionStorageManager } from './storage-manager.js';
-import { PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_TAB_H, PANEL_ROWS, ANIMAL_PANEL_W, ANIMAL_SIDE_X, ANIMAL_SIDE_W, ANIMAL_CHAR_H, ANIMAL_CHAR_ZOOM, ANIMAL_BTN_H } from './layout.js';
+import { PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_TAB_H, PANEL_ROWS, SIDE_TAB_W, ANIMAL_PANEL_W, ANIMAL_SIDE_X, ANIMAL_SIDE_W, ANIMAL_CHAR_H, ANIMAL_CHAR_ZOOM, ANIMAL_BTN_H } from './layout.js';
 import { createAnimalPreview } from '../features/animal/preview.js';
-import { ANIMAL_TYPES } from '../features/animal/actions.js';
+import { ANIMAL_TYPES, ANIMAL_MODES, modeEnableKey, buildCopyPatch, buildBcarPatch } from '../features/animal/actions.js';
+import { openLocalAsync, isLocalModalOpen } from '../core/modal-service.js';
 import { closeTrustedDomainManager, isTrustedDomainManagerOpen, openTrustedDomainManager, positionTrustedDomainManager } from './trusted-domain-manager.js';
 import iconUrl from '../assets/lce-icon.svg';
 import { openSettingDropdown, closeSettingDropdown, isSettingDropdownOpen } from './setting-dropdown.js';
@@ -41,7 +42,11 @@ const ADDON_GROUP_COLUMNS = { addonQueryDialog: [300 + HOTFIX_BCX_SHIFT + ADDON_
 const HOME_COLUMNS = [300, 800, 1300];
 const HOME_ITEMS_PER_COLUMN = 8;
 const PANEL_CATEGORIES = new Set(['ui', 'theme', 'immersion', 'animal']);
-const HEADER_RECTS = { reset: [1615, 75, 90, 90], language: [1715, 75, 90, 90], exit: [1815, 75, 90, 90] };
+const HEADER_RECTS = { reset: [1615, 75, 90, 90], language: [1710, 75, 90, 90], exit: [1815, 75, 90, 90] };
+// 主題 / UI / 動物：重置鈕放在「離開」下方（沉浸頁維持原位）
+const SIDE_RESET_RECT = [1815, 180, 90, 90];
+const SIDE_RESET_CATEGORIES = new Set(['theme', 'ui', 'animal']);
+const resetRect = () => (SIDE_RESET_CATEGORIES.has(currentCategory) ? SIDE_RESET_RECT : HEADER_RECTS.reset);
 const TOOLTIP_Y = 870;
 const NOTIFY_DURATION_X = 1400, NOTIFY_DURATION_W = 150, NOTIFY_DURATION_UNIT_X = 1560;
 let notifyDurationInput = null;
@@ -68,6 +73,8 @@ let currentCategory = null;   // null = 分類清單
 let currentPage = 0;
 let currentSection = 0;
 let currentSetting = '';      // 目前選中的設定 key（顯示描述用）
+let animalMode = '';          // 動物頁左側選單：'' 定時 / 'Act' 互動 / 'Btn' 按鈕
+let animalNotice = '';        // 套用結果（i18n key），下一次點擊時收掉
 const actionDone = new Set(); // 已點過的動作按鈕（顯示回饋文字）
 
 // bar 拖曳狀態：滑鼠在軌道上按下時記住是哪一項，放開前每幀依目前滑鼠位置更新數值。
@@ -84,7 +91,16 @@ function settingsInCategory(category) {
     return Object.entries(DEFAULT_FEATURE_SETTINGS).filter(([key, def]) => def.category === category && key !== 'resetTheme' && !def.hidden);
 }
 
+/** 動物頁某部位、某觸發方式的右側列表（不含總開關，它在左側選單）。 */
+function animalEntries(type, mode) {
+    const id = `animal${type}${mode}`;
+    return [modeEnableKey(type, mode), ...['Interval', 'Cycles', 'Delay', 'Save1', 'Save2', 'Clear'].map(field => id + field)]
+        .concat(mode === 'Btn' ? ['animalBtnPosition'] : [])
+        .map(key => [key, DEFAULT_FEATURE_SETTINGS[key]]);
+}
+
 function computeSections(category) {
+    if (category === 'animal') return ANIMAL_TYPES.map(type => animalEntries(type, animalMode));
     if (category === 'immersion') return IMMERSION_SECTIONS.map(keys => keys.map(key => [key, DEFAULT_FEATURE_SETTINGS[key]]));
     const sections = [];
     let current = [];
@@ -100,7 +116,7 @@ const SECTION_LABELS = {
     ui: ['settings_tab_ui', 'settings_tab_ui_colors'],
     theme: ['settings_tab_theme_basic', 'settings_tab_theme_advanced', 'settings_tab_theme_saved'],
     immersion: ['settings_tab_immersion_expressions', 'settings_tab_immersion_chat', 'settings_tab_immersion_other'],
-    animal: ['settings_tab_animal_ears', 'settings_tab_animal_tails', 'settings_tab_animal_wings'],
+    animal: ['settings_tab_animal_ears', 'settings_tab_animal_tails', 'settings_tab_animal_wings'],   // 動物頁的部位分頁在左側
 };
 
 function visibleSettings() {
@@ -109,6 +125,15 @@ function visibleSettings() {
         return sections[Math.min(currentSection, sections.length - 1)] || [];
     }
     return pageSlice(currentCategory);
+}
+
+/** 按鈕位置是三個部位共用的設定：目前部位停用、或按鈕觸發沒開時一併反灰。 */
+function isSettingDisabled(key, def) {
+    if (key === 'animalBtnPosition') {
+        const type = currentAnimalType();
+        return !fSettings[`animal${type}`] || !fSettings[modeEnableKey(type, 'Btn')];
+    }
+    return !!def.disabled?.(fSettings);
 }
 
 function settingLayouts() {
@@ -143,6 +168,7 @@ function settingLayouts() {
     if (!PANEL_CATEGORIES.has(currentCategory)) {
         return entries.map((entry, index) => ({ entry, x: 300, y: Y_START + index * Y_INC, width: 1200, controlX: SEL_OFFSET, controlW: SEL_WIDTH }));
     }
+    if (currentCategory === 'animal') return animalLayouts(entries);
     const splitKey = currentCategory === 'immersion'
         ? (currentSection === 1 ? 'antiGarble' : currentSection === 2 ? 'petsuitAnimation' : null) : null;
     const splitIndex = splitKey ? entries.findIndex(([key]) => key === splitKey) : -1;
@@ -150,17 +176,122 @@ function settingLayouts() {
     // 預設每欄 7 條（PANEL_ROWS），超過換到下一欄；只有「簡易主題」頁特殊處理成 5 條
     const rows = currentCategory === 'theme' && currentSection === 0 ? 5 : PANEL_ROWS;
     const columns = splitColumns ? 2 : Math.max(1, Math.ceil(entries.length / rows));
-    const columnW = panelWidth() / columns;
+    const columnW = (panelWidth() - SIDE_TAB_W) / columns;
     return entries.map((entry, index) => {
         const column = splitColumns ? (index >= splitIndex ? 1 : 0) : Math.floor(index / rows);
         const row = splitColumns ? (column ? index - splitIndex : index) : index % rows;
-        const x = PANEL_X + 15 + column * columnW;
+        const x = PANEL_X + SIDE_TAB_W + 15 + column * columnW;
         const width = columnW - 30;
         const totalControlW = columns === 1 ? SEL_WIDTH : Math.max(190, Math.min(320, width * 0.48));
         const trailing = entry[1].type === 'bar' ? BAR_VAL_W + SOUND_GAP : 0;
         const controlW = totalControlW - trailing;
-        return { entry, x, y: 270 + row * Y_INC, width, controlX: x + width - totalControlW, controlW };
+        return { entry, x, y: PANEL_Y + 10 + row * Y_INC, width, controlX: x + width - totalControlW, controlW };
     });
+}
+
+// ───────────────────────────── 動物頁版面 ─────────────────────────────
+// 上方列依序為：空白（左欄上方）／目前部位的啟用停用／三種觸發方式；左側一欄是部位。
+const ANIMAL_BODY_X = PANEL_X + SIDE_TAB_W + 15;
+const ANIMAL_BODY_W = ANIMAL_PANEL_W - SIDE_TAB_W - 30;
+const ANIMAL_THIRD_W = (ANIMAL_BODY_W - 20) / 3;
+const ANIMAL_HALF_W = (ANIMAL_BODY_W - 10) / 2;
+const ANIMAL_TOP_W = (ANIMAL_PANEL_W - SIDE_TAB_W) / (ANIMAL_MODES.length + 1);
+const animalRowY = row => PANEL_Y + PANEL_TAB_H + 10 + row * Y_INC;
+const ANIMAL_MASTER_RECT = [PANEL_X + SIDE_TAB_W + 10, PANEL_Y + 7, ANIMAL_TOP_W - 20, PANEL_TAB_H - 12];
+const animalModeRect = index => [PANEL_X + SIDE_TAB_W + (index + 1) * ANIMAL_TOP_W, PANEL_Y, ANIMAL_TOP_W, PANEL_TAB_H];
+const ANIMAL_COPY_RECT = [ANIMAL_BODY_X, animalRowY(6), ANIMAL_HALF_W, ITEM_H];
+const ANIMAL_BCAR_RECT = [ANIMAL_BODY_X + ANIMAL_HALF_W + 10, animalRowY(6), ANIMAL_HALF_W, ITEM_H];
+const MODE_LABELS = { '': 'animal_menu_timer', Act: 'animal_menu_act', Btn: 'animal_menu_btn' };
+
+/** 啟用開關與三個 bar 一列一項；按鈕觸發頁接著是按鈕位置；最後三個姿勢按鈕併成一列。 */
+function animalLayouts(entries) {
+    const actionRow = entries.some(([key]) => key === 'animalBtnPosition') ? 5 : 4;
+    return entries.map((entry, index) => {
+        if (entry[1].type === 'action') {
+            return { entry, x: ANIMAL_BODY_X + (index - 4) * (ANIMAL_THIRD_W + 10), y: animalRowY(actionRow), width: ANIMAL_THIRD_W, controlX: 0, controlW: 0 };
+        }
+        const row = entry[0] === 'animalBtnPosition' ? 4 : index;
+        const controlW = entry[1].type === 'select' ? 320 : 320 - BAR_VAL_W - SOUND_GAP;
+        return { entry, x: ANIMAL_BODY_X, y: animalRowY(row), width: ANIMAL_BODY_W, controlX: ANIMAL_BODY_X + ANIMAL_BODY_W - 320, controlW };
+    });
+}
+
+/** 停用時用灰字，底色同其他停用控制項。 */
+function drawAnimalButton(rect, label, disabled) {
+    const [x, y, w, h] = rect;
+    DrawButton(x, y, w, h, '', disabled ? '#ebebe4' : 'White', '', '', disabled);
+    DrawTextFit(label, x + w / 2, y + h / 2, w - 20, disabled ? 'Gray' : 'Black');
+}
+
+function drawAnimalMenu() {
+    const type = currentAnimalType();
+    const on = !!fSettings[`animal${type}`];
+    centered(() => {
+        const [mx, my, mw, mh] = ANIMAL_MASTER_RECT;
+        DrawButton(mx, my, mw, mh, '', on ? '#5FBD7A' : 'White');
+        DrawTextFit(T(on ? 'animal_master_on' : 'animal_master_off'), mx + mw / 2, my + mh / 2, mw - 20, 'Black');
+        ANIMAL_MODES.forEach((mode, index) => {
+            drawTab(animalModeRect(index), T(MODE_LABELS[mode]), mode === animalMode, on);
+        });
+        drawAnimalButton(ANIMAL_COPY_RECT, T('animal_copy'), !on);
+        drawAnimalButton(ANIMAL_BCAR_RECT, T('animal_bcar'), !on);
+    });
+}
+
+/** 回傳是否點到了動物頁自己的按鈕。 */
+function clickAnimalMenu() {
+    const type = currentAnimalType();
+    if (MouseIn(...ANIMAL_MASTER_RECT)) {
+        setFeature(`animal${type}`, !fSettings[`animal${type}`]);
+        currentSetting = `animal${type}`;
+        stopBarDrag();
+        return true;
+    }
+    const index = ANIMAL_MODES.findIndex((_, i) => MouseIn(...animalModeRect(i)));
+    if (index >= 0) {
+        animalMode = ANIMAL_MODES[index];
+        currentSetting = ''; actionDone.clear(); stopBarDrag();
+        animalPreview?.rebuild();
+        return true;
+    }
+    if (MouseIn(...ANIMAL_COPY_RECT)) { if (fSettings[`animal${type}`]) openAnimalCopy(); return true; }
+    if (MouseIn(...ANIMAL_BCAR_RECT)) { if (fSettings[`animal${type}`]) applyBcar(); return true; }
+    return false;
+}
+
+/** 詢問要把目前的設定套用到哪些觸發方式；來源那一項停用。 */
+async function openAnimalCopy() {
+    const type = currentAnimalType(), from = animalMode;
+    const body = document.createElement('div');
+    const title = document.createElement('div');
+    title.textContent = T('animal_copy_prompt');
+    body.appendChild(title);
+    const boxes = ANIMAL_MODES.map(mode => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:12px';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.disabled = mode === from;
+        box.checked = mode !== from;
+        if (box.disabled) label.style.opacity = '0.4';
+        const text = document.createElement('span');
+        text.textContent = T(MODE_LABELS[mode]);
+        label.append(box, text);
+        body.appendChild(label);
+        return [mode, box];
+    });
+    const [action] = await openLocalAsync({ prompt: body, buttons: { cancel: T('wardrobe_cancel'), submit: T('wardrobe_ok') } });
+    if (action !== 'submit') return;
+    const targets = boxes.filter(([, box]) => box.checked && !box.disabled).map(([mode]) => mode);
+    if (targets.length && updateSettings(buildCopyPatch(key => fSettings[key], type, from, targets))) animalNotice = 'animal_copy_done';
+}
+
+/** 只套用目前部位、目前觸發方式。 */
+function applyBcar() {
+    const exists = (slot, name) => typeof AssetGet !== 'function' || !!AssetGet(Player.AssetFamily, slot, name);
+    const patch = buildBcarPatch(globalThis.Player, currentAnimalType(), animalMode, exists);
+    animalNotice = patch && updateSettings(patch) ? 'animal_bcar_done' : 'animal_bcar_none';
+    currentSetting = '';
 }
 
 /** 雜項頁「查詢他人插件」標題文字的位置（群組那一列；沒有群組成員時回傳 null）。 */
@@ -254,40 +385,46 @@ function drawHoverOverlay(x, y, w, h) {
     } finally { ctx.globalAlpha = alpha; }
 }
 
+/** 單一分頁格：作用中整格底色亮起；enabled=false 時改用停用配色。 */
+function drawTab([x, y, w, h], label, active, enabled = true) {
+    const accent = fSettings.themeEnabled ? '%accent' : '#8ab4f8';
+    DrawRect(x + 2, y + 2, w - 4, h - 2, !active ? 'White' : enabled ? accent : '#ebebe4');
+    if (!active && MouseIn(x, y, w, h)) drawHoverOverlay(x + 2, y + 2, w - 4, h - 2);
+    DrawTextFit(label, x + w / 2, y + h / 2, w - 24, enabled ? 'Black' : 'Gray');
+}
+
+/** 左側分頁格；動物頁最上面讓給啟用／停用那一格。 */
+function sideTabRect(index) {
+    const lead = currentCategory === 'animal' ? 1 : 0;
+    return [PANEL_X, PANEL_Y + (index + lead) * PANEL_TAB_H, SIDE_TAB_W, PANEL_TAB_H];
+}
+
 /**
- * 面板外框 + 上方分頁列。造型比照容量 / 域名面板：分頁列高 PANEL_TAB_H、
- * 底下一條分隔線，作用中的分頁用強調色底線標示（不再整格填色）。
+ * 面板外框 + 左側分頁欄。
  * 位置與尺寸全來自 layout.js，跟容量 / 域名面板共用同一個外框。
  */
 function drawPanelFrame(sectionCount) {
-    const accent = fSettings.themeEnabled ? '%accent' : '#8ab4f8';
     const labels = SECTION_LABELS[currentCategory];
     const panelW = panelWidth();
-    const tabW = panelW / sectionCount;
     DrawEmptyRect(PANEL_X, PANEL_Y, panelW, PANEL_H, 'Black', 3);
     centered(() => {
         for (let index = 0; index < sectionCount; index++) {
-            const x = PANEL_X + index * tabW;
-            const active = currentSection === index;
-            const hover = !active && MouseIn(x, PANEL_Y, tabW, PANEL_TAB_H);
-            DrawRect(x + 2, PANEL_Y + 2, tabW - 4, PANEL_TAB_H - 2, 'White');
-            if (hover) drawHoverOverlay(x + 2, PANEL_Y + 2, tabW - 4, PANEL_TAB_H - 2);
-            if (active) DrawRect(x + 2, PANEL_Y + PANEL_TAB_H - 5, tabW - 4, 5, accent);
-            DrawTextFit(T(labels[index]), x + tabW / 2, PANEL_Y + PANEL_TAB_H / 2 - 2, tabW - 24, active || hover ? 'Black' : '#555555');   // 懸停時文字跟著亮起（'Black' 由染色引擎換成主題文字色）
+            drawTab(sideTabRect(index), T(labels[index]), currentSection === index);
         }
     });
-    DrawRect(PANEL_X, PANEL_Y + PANEL_TAB_H, panelW, 2, 'Black');
+    DrawRect(PANEL_X + SIDE_TAB_W, PANEL_Y, 2, PANEL_H, 'Black');
+    if (currentCategory === 'animal') DrawRect(PANEL_X, PANEL_Y + PANEL_TAB_H, panelW, 2, 'Black');
 }
 
 // ───────────────────────────── 動物頁：擺動預覽區塊 ─────────────────────────────
-// 區塊 X1480 Y180 W320 H650：人物 600 高，底下 50 放按鈕（左測試、右前往衣櫃）。
+// 區塊 X1480 Y180 W320 H650：人物 600 高，底下 50 放測試鈕；前往衣櫃在區塊外右下角。
 
 const ANIMAL_BTN_Y = PANEL_Y + ANIMAL_CHAR_H;
 const ANIMAL_BTN_PAD = 4;
-const ANIMAL_BTN_W = (ANIMAL_SIDE_W - ANIMAL_BTN_PAD * 3) / 2;
+const ANIMAL_BTN_W = ANIMAL_SIDE_W - ANIMAL_BTN_PAD * 2;
 const ANIMAL_BTN_RECTS = {
     test: [ANIMAL_SIDE_X + ANIMAL_BTN_PAD, ANIMAL_BTN_Y + ANIMAL_BTN_PAD, ANIMAL_BTN_W, ANIMAL_BTN_H - ANIMAL_BTN_PAD * 2],
-    wardrobe: [ANIMAL_SIDE_X + ANIMAL_BTN_PAD * 2 + ANIMAL_BTN_W, ANIMAL_BTN_Y + ANIMAL_BTN_PAD, ANIMAL_BTN_W, ANIMAL_BTN_H - ANIMAL_BTN_PAD * 2],
+    wardrobe: [1815, 740, 90, 90],
 };
 
 // 分頁順序 = ANIMAL_TYPES 順序（SECTION_LABELS.animal 照同一順序排列）
@@ -325,7 +462,7 @@ function syncAnimalPreview() {
     } catch (e) { console.warn('🐈‍⬛ [LCE] 動物預覽建立失敗:', e); }
 }
 
-const canTestAnimal = () => !!animalPreview?.hasAnimation(currentAnimalType());
+const canTestAnimal = () => !!animalPreview?.hasAnimation(currentAnimalType(), animalMode);
 
 function drawAnimalSide() {
     DrawEmptyRect(ANIMAL_SIDE_X, PANEL_Y, ANIMAL_SIDE_W, PANEL_H, 'Black', 3);
@@ -338,14 +475,14 @@ function drawAnimalSide() {
     centered(() => {
         DrawButton(...ANIMAL_BTN_RECTS.test, T('animal_preview_test'), hasAnimation ? 'White' : '#ebebe4', '', '', !hasAnimation);
         if (!hasAnimation) DrawButton(...ANIMAL_INFO_RECT, 'i', 'White');
-        DrawButton(...ANIMAL_BTN_RECTS.wardrobe, T('animal_preview_wardrobe'), 'White');
+        DrawButton(...ANIMAL_BTN_RECTS.wardrobe, '', 'White', 'Icons/Dress.png', T('animal_preview_wardrobe'));
     });
 }
 
 function startAnimalTest() {
     if (!animalPreview) return;
     animalPreview.rebuild();   // 以本人最新外觀為底，連按也會從頭重播
-    animalPreview.play(currentAnimalType());
+    animalPreview.play(currentAnimalType(), animalMode);
 }
 
 /**
@@ -391,9 +528,11 @@ function load() {
     currentPage = 0;
     currentSection = 0;
     currentSetting = '';
+    animalNotice = '';
     actionDone.clear();
     stopBarDrag();
     animalPreviewLive = false;
+    if (returnToAnimalSection === null) animalMode = '';
     animalHintOpen = false;
     if (returnToAnimalSection !== null) {   // 從衣櫃回來：直接回到動物頁
         currentCategory = 'animal';
@@ -426,7 +565,7 @@ function run() {
     DrawText(title, 300, 125, 'Black', 'Gray');
     DrawButton(...HEADER_RECTS.exit, '', 'White', 'Icons/Exit.png');
     if (PANEL_CATEGORIES.has(currentCategory)) {
-        DrawButton(...HEADER_RECTS.reset, '', 'White', 'Icons/Reset.png', T(currentCategory === 'theme' ? 's_resetTheme' : `settings_reset_${currentCategory}`));
+        DrawButton(...resetRect(), '', 'White', 'Icons/Reset.png', T(currentCategory === 'theme' ? 's_resetTheme' : `settings_reset_${currentCategory}`));
     }
     DrawButton(...HEADER_RECTS.language, '', 'White');
     ctx.save();
@@ -457,7 +596,7 @@ function run() {
 
     if (PANEL_CATEGORIES.has(currentCategory)) {
         drawPanelFrame(computeSections(currentCategory).length);
-        if (currentCategory === 'animal') drawAnimalSide();
+        if (currentCategory === 'animal') { drawAnimalMenu(); drawAnimalSide(); }
     } else {
         DrawText(T('lce_click_hint'), 300, 190, 'Gray', 'Silver');
     }
@@ -480,10 +619,10 @@ function run() {
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
         const { x, y, width, controlX } = layout;
-        const disabled = !!def.disabled?.(fSettings);
+        const disabled = isSettingDisabled(key, def);
         const hovered = !disabled && MouseIn(x, y, width, ITEM_H);
         if (hovered) drawHoverOverlay(x - 4, y - 2, width + 8, ITEM_H + 4);
-        const highlight = currentSetting === key ? 'Red' : 'Black';
+        const highlight = currentCategory === 'animal' && disabled ? 'Gray' : currentSetting === key ? 'Red' : 'Black';
 
         if (key === 'themeSlot') {
             DrawTextFit(T(def.label), x + 70, y + ITEM_H / 2, Math.max(80, controlX - x - 85), highlight, 'Gray');
@@ -521,6 +660,8 @@ function run() {
         } else if (def.type === 'input') {
             DrawTextFit(T(def.label), x + 70, y + ITEM_H / 2, Math.max(80, controlX - x - 85), highlight, 'Gray');
             drawInputControl(key, def, layout, disabled);
+        } else if (def.type === 'action' && currentCategory === 'animal') {
+            centered(() => drawAnimalButton([x, y, width, ITEM_H], T(actionDone.has(key) ? def.actionDoneLabel : def.label), disabled));
         } else if (def.type === 'action') {
             const caption = actionDone.has(key) ? T(def.actionDoneLabel) : T(def.label);
             centered(() => DrawButton(x, y, Math.min(ACTION_W, width), ITEM_H, caption, disabled ? '#ebebe4' : 'White', '', '', disabled));
@@ -533,8 +674,8 @@ function run() {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('hf_description'));
     } else if (currentCategory === 'misc' && currentSetting === ADDON_TITLE_KEY) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('sd_addonQueryTitle'));
-    } else if (currentCategory === 'animal' && animalHintOpen) {
-        drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T('animal_preview_none'));
+    } else if (currentCategory === 'animal' && (animalHintOpen || animalNotice)) {
+        drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T(animalHintOpen ? 'animal_preview_none' : animalNotice));
     } else if (currentSetting && DEFAULT_FEATURE_SETTINGS[currentSetting]) {
         drawTooltip(TOOLTIP_X, TOOLTIP_Y, TOOLTIP_W, T(DEFAULT_FEATURE_SETTINGS[currentSetting].desc));
     }
@@ -547,11 +688,12 @@ function run() {
 }
 
 function click() {
-    if (isCurseDialogOpen()) return;
+    if (isCurseDialogOpen() || isLocalModalOpen()) return;
     if (currentCategory === 'hotfix' && MouseIn(...HOTFIX_TITLE_RECT)) { currentSetting = 'bcxCurseTitle'; return; }
     { const rect = addonTitleRect(); if (rect && MouseIn(...rect)) { currentSetting = ADDON_TITLE_KEY; return; } }
     closeSettingDropdown();
     animalHintOpen = false;   // 任何其他點擊都收起「i」的說明
+    animalNotice = '';
     if (MouseIn(...HEADER_RECTS.exit)) {
         if (isStorageManagerOpen()) { closeStorageManager(); }
         else if (isTrustedDomainManagerOpen()) { closeTrustedDomainManager(); }
@@ -568,7 +710,7 @@ function click() {
     // 容量 / 域名面板是 DOM，蓋在畫布上；面板開著時畫布上其餘區域不處理點擊，
     // 避免點到面板外緣縫隙時還去觸發底下的首頁項目。
     if (isStorageManagerOpen() || isTrustedDomainManagerOpen()) return;
-    if (PANEL_CATEGORIES.has(currentCategory) && MouseIn(...HEADER_RECTS.reset)) {
+    if (PANEL_CATEGORIES.has(currentCategory) && MouseIn(...resetRect())) {
         if (currentCategory !== 'theme') {
             const defaults = defaultValues();
             const patch = {};
@@ -602,15 +744,15 @@ function click() {
         if (!canTestAnimal() && MouseIn(...ANIMAL_INFO_RECT)) { animalHintOpen = true; currentSetting = ''; return; }
         if (MouseIn(...ANIMAL_BTN_RECTS.test)) { startAnimalTest(); return; }
         if (MouseIn(...ANIMAL_BTN_RECTS.wardrobe)) { openWardrobe(); return; }
+        if (clickAnimalMenu()) return;
     }
 
     if (PANEL_CATEGORIES.has(currentCategory)) {
         const sections = computeSections(currentCategory);
-        const tabW = panelWidth() / sections.length;
         for (let index = 0; index < sections.length; index++) {
-            if (!MouseIn(PANEL_X + index * tabW, PANEL_Y, tabW, PANEL_TAB_H)) continue;
+            if (!MouseIn(...sideTabRect(index))) continue;
             if (currentSection !== index && currentCategory === 'animal') animalPreview?.rebuild();   // 換分頁：清掉上一個部位的播放
-            currentSection = index; currentSetting = ''; stopBarDrag(); return;
+            currentSection = index; currentSetting = ''; actionDone.clear(); stopBarDrag(); return;
         }
     }
 
@@ -622,7 +764,7 @@ function click() {
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
         const { x, y, width } = layout;
-        const disabled = !!def.disabled?.(fSettings);
+        const disabled = isSettingDisabled(key, def);
 
         if (key === 'themeSlot') {
             if (!disabled) for (const { value, rect } of slotOptions(layout, def.options)) {
@@ -876,7 +1018,7 @@ function isBarDraggable(key, def) {
  * click() 照樣在放開滑鼠時觸發，兩邊算出來的值本來就該一致，不需要互相攔截。
  */
 function onGlobalMouseDown() {
-    if (isCurseDialogOpen()) return;
+    if (isCurseDialogOpen() || isLocalModalOpen()) return;
     if (currentCategory === null) return;
     for (const layout of settingLayouts()) {
         const [key, def] = layout.entry;
@@ -894,7 +1036,7 @@ function onGlobalMouseDown() {
  */
 let wheelSaveTimer = 0;
 function onGlobalWheel(e) {
-    if (isCurseDialogOpen()) return;
+    if (isCurseDialogOpen() || isLocalModalOpen()) return;
     if (currentCategory === null || e.ctrlKey || !e.deltaY) return;
     if (isStorageManagerOpen() || isTrustedDomainManagerOpen() || isSettingDropdownOpen()) return;
     if (typeof PreferenceExtensionsCurrent !== 'undefined' && PreferenceExtensionsCurrent?.Identifier !== 'LCE') return;
@@ -952,7 +1094,7 @@ function handleInputClick(key, def, layout) {
 // ───────────────────────────── 註冊 ─────────────────────────────
 
 function keyHandler(e) {
-    if (isCurseDialogOpen()) return;
+    if (isCurseDialogOpen() || isLocalModalOpen()) return;
     if (e.key === 'Escape' && isSettingDropdownOpen()) {
         closeSettingDropdown(); e.stopPropagation(); e.preventDefault(); return;
     }

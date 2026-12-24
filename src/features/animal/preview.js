@@ -14,12 +14,12 @@ const PREVIEW_NAME = 'LCE_AnimalPreview';
 // 設定頁每幀都會問「能不能測試」：姿勢驗證（深度檢查 + JSON 長度）只在設定物件換了才重算。
 const stateCache = new Map();   // type -> { raw1, raw2, state1, state2 }
 
-function savedStates(type) {
-    const raw1 = getFeature(`animal${type}State1`), raw2 = getFeature(`animal${type}State2`);
-    const hit = stateCache.get(type);
+function savedStates(type, mode) {
+    const raw1 = getFeature(`animal${type}${mode}State1`), raw2 = getFeature(`animal${type}${mode}State2`);
+    const hit = stateCache.get(type + mode);
     if (hit && hit.raw1 === raw1 && hit.raw2 === raw2) return hit;
     const entry = { raw1, raw2, state1: sanitizeAnimalState(raw1), state2: sanitizeAnimalState(raw2) };
-    stateCache.set(type, entry);
+    stateCache.set(type + mode, entry);
     return entry;
 }
 
@@ -28,13 +28,13 @@ function savedStates(type) {
  * 預覽等同「主動觸發」（*wag* 等），不要求本人有穿；只有定時自動觸發才需要配戴（見 index.js）。
  * 一次只測一個部位（設定頁目前停留的分頁），避免多個部位同時動而混淆。
  */
-export function getTrack(type) {
-    const { state1, state2 } = savedStates(type);
+export function getTrack(type, mode = '') {
+    const { state1, state2 } = savedStates(type, mode);
     if (!state1 || !state2) return null;
     return {
         type, slot: SLOTS[type], state1, state2,
-        cycles: clampCycles(getFeature(`animal${type}Cycles`), fallbackCycles(type)),
-        delay: clampDelay(getFeature(`animal${type}Delay`) || 250),
+        cycles: clampCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type)),
+        delay: clampDelay(getFeature(`animal${type}${mode}Delay`) || 250),
     };
 }
 
@@ -69,12 +69,12 @@ export function createAnimalPreview(now = () => performance.now()) {
             return true;
         },
 
-        hasAnimation: (type) => !!character && getTrack(type) !== null,
+        hasAnimation: (type, mode) => !!character && getTrack(type, mode) !== null,
         isPlaying: () => run !== null,
 
         /** 從頭播放指定部位；該部位沒有存好 A、B 兩個姿勢時回傳 false。 */
-        play(type) {
-            const track = character && getTrack(type);
+        play(type, mode) {
+            const track = character && getTrack(type, mode);
             if (!track) return false;
             const startItem = findSlotItem(character, track.slot);
             const managed = collectManagedKeys(new Set(), startItem, track.state1, track.state2);

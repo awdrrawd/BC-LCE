@@ -1,0 +1,764 @@
+diff --git a/README.en.md b/README.en.md
+index 3d91148..f43dd43 100644
+--- a/README.en.md
++++ b/README.en.md
+@@ -40,7 +40,7 @@ The design and timing of automatic reconnect and ChatLog protection are describe
+ 
+ ### Animal animations (ears / tail / wings)
+ 
+-The settings page has three tabs along the top, one each for ears, tail and wings. Every part has two poses:
++On the settings page, pick a part (ears, tail, wings) on the left. The top-left cell enables or disables the selected part (its settings are greyed out while disabled), and the tabs along the top pick the trigger: timer, reactions or button. Chat room buttons can be placed top left, bottom left, top right or bottom right (shared by all three parts, top right by default). Every trigger has two poses:
+ 
+ 1. In the game, set the item to the look you want (colour, properties, rotation, resize, layers, …), return to the LCE settings page and press "Save Resting Pose" to store it as **A**.
+ 2. Change the item to a second look and press "Save Wiggling / Wagging / Flapping Pose" to store it as **B**.
+diff --git a/README.md b/README.md
+index 338d970..a9cf2cd 100644
+--- a/README.md
++++ b/README.md
+@@ -42,13 +42,13 @@
+ 
+ ### 動物動畫（耳朵／尾巴／翅膀）
+ 
+-設定頁上方分頁選部位（耳朵、尾巴、翅膀）。左側第一顆是該部位的**總開關**（綠色為啟用；停用時下列三種觸發全部無效），下面三顆選觸發方式：
++設定頁左側選部位（耳朵、尾巴、翅膀）。左上角是目前部位的**啟用／停用**（綠色為啟用；停用時下列三種觸發全部無效，設定項目反灰），上方分頁選觸發方式：
+ 
+ | 觸發方式 | 內容 |
+ |---|---|
+ | 定時設定 | 依間隔時間自動擺動 |
+ | 互動設定 | 聊天觸發詞，以及他人對你的動作（耳朵：撫摸／輕咬／舔／親耳朵、摸頭、整理頭髮；尾巴：撫摸或按摩軀幹、撫摸臀部；翅膀只有聊天詞） |
+-| 按鈕設定 | 聊天室右緣顯示按鈕 |
++| 按鈕設定 | 聊天室顯示按鈕，位置可選左上、左下、右上、右下（三個部位共用，預設右上） |
+ 
+ 三種方式各有自己的啟用開關、間隔（互動／按鈕為冷卻秒數）、次數、延遲與兩個姿勢。「應用到其他互動」把目前這組複製到其他方式；「套用 BCAR 設定」把目前部位的 BCAR 外觀、次數、延遲帶入目前這組。已安裝 BCAR+ 且它會處理同一事件時，LCE 互動觸發會讓給 BCAR，避免互相覆蓋。
+ 
+diff --git a/Translation/CN.json b/Translation/CN.json
+index e0a21b7..e9b2a88 100644
+--- a/Translation/CN.json
++++ b/Translation/CN.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "搜索数据键…",
+-    "storage_summary": "{count} 条数据，共 {size}",
++    "storage_stat_count": "数据",
++    "storage_stat_size": "容量",
+     "storage_empty": "没有符合的 ExtensionSettings 数据。",
+     "storage_empty_generic": "没有符合的数据。",
+     "storage_select_all": "全选",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "耳朵",
+     "settings_tab_animal_tails": "尾巴",
+     "settings_tab_animal_wings": "翅膀",
++    "s_animalBtnPosition": "按钮位置",
++    "sd_animalBtnPosition": "聊天室按钮的位置（耳、尾、翅共用）。",
+     "s_animalTimerEnable": "启用定时摆动",
+     "sd_animalTimerEnable": "按间隔时间自动摆动（需穿戴该部位）。",
+     "s_animalActEnable": "启用互动摆动",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "启用按钮摆动",
+     "sd_animalBtnEnable": "在聊天室显示按钮，点击即摆动（需先保存两个姿势）。",
+     "sd_animalCooldown": "两次触发至少相隔的秒数，0 为不限制。",
+-    "animal_master_on_Ears": "已启用耳朵",
+-    "animal_master_off_Ears": "已停用耳朵",
+-    "animal_master_on_Tails": "已启用尾巴",
+-    "animal_master_off_Tails": "已停用尾巴",
+-    "animal_master_on_Wings": "已启用翅膀",
+-    "animal_master_off_Wings": "已停用翅膀",
++    "animal_master_on": "启用",
++    "animal_master_off": "停用",
+     "animal_menu_timer": "定时设置",
+     "animal_menu_act": "互动设置",
+     "animal_menu_btn": "按钮设置",
+diff --git a/Translation/DE.json b/Translation/DE.json
+index 9ac58b6..aa0b683 100644
+--- a/Translation/DE.json
++++ b/Translation/DE.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "Datenschlüssel suchen…",
+-    "storage_summary": "{count} Einträge, insgesamt {size}",
++    "storage_stat_count": "Einträge",
++    "storage_stat_size": "Größe",
+     "storage_empty": "Keine passenden ExtensionSettings-Daten.",
+     "storage_empty_generic": "Keine passenden Daten.",
+     "storage_select_all": "Alle",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "Ohren",
+     "settings_tab_animal_tails": "Schwanz",
+     "settings_tab_animal_wings": "Flügel",
++    "s_animalBtnPosition": "Position der Knöpfe",
++    "sd_animalBtnPosition": "Wo die Knöpfe im Chatraum erscheinen (gilt für Ohren, Schwanz und Flügel).",
+     "s_animalTimerEnable": "Zeitgesteuerte Bewegung",
+     "sd_animalTimerEnable": "Bewegt sich automatisch im eingestellten Intervall (Teil muss getragen werden).",
+     "s_animalActEnable": "Bewegung bei Reaktionen",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "Bewegung per Knopf",
+     "sd_animalBtnEnable": "Zeigt im Chatraum einen Knopf zum Abspielen (erst beide Posen speichern).",
+     "sd_animalCooldown": "Mindestabstand in Sekunden. 0 bedeutet keine Begrenzung.",
+-    "animal_master_on_Ears": "Ohren aktiviert",
+-    "animal_master_off_Ears": "Ohren deaktiviert",
+-    "animal_master_on_Tails": "Schwanz aktiviert",
+-    "animal_master_off_Tails": "Schwanz deaktiviert",
+-    "animal_master_on_Wings": "Flügel aktiviert",
+-    "animal_master_off_Wings": "Flügel deaktiviert",
++    "animal_master_on": "Aktiviert",
++    "animal_master_off": "Deaktiviert",
+     "animal_menu_timer": "Zeitsteuerung",
+     "animal_menu_act": "Reaktionen",
+     "animal_menu_btn": "Knopf",
+diff --git a/Translation/EN.json b/Translation/EN.json
+index 28cc1ec..05293d8 100644
+--- a/Translation/EN.json
++++ b/Translation/EN.json
+@@ -131,7 +131,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "Search data keys…",
+-    "storage_summary": "{count} entries, {size} total",
++    "storage_stat_count": "Entries",
++    "storage_stat_size": "Size",
+     "storage_empty": "No matching ExtensionSettings data.",
+     "storage_empty_generic": "No matching data.",
+     "storage_select_all": "All",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "Ears",
+     "settings_tab_animal_tails": "Tails",
+     "settings_tab_animal_wings": "Wings",
++    "s_animalBtnPosition": "Button position",
++    "sd_animalBtnPosition": "Where the chat room buttons appear (shared by ears, tail and wings).",
+     "s_animalTimerEnable": "Enable timed movement",
+     "sd_animalTimerEnable": "Moves automatically at the set interval (the part must be worn).",
+     "s_animalActEnable": "Enable reaction movement",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "Enable button movement",
+     "sd_animalBtnEnable": "Shows a chat room button that plays the movement (save both poses first).",
+     "sd_animalCooldown": "Minimum seconds between triggers. 0 means no limit.",
+-    "animal_master_on_Ears": "Ears enabled",
+-    "animal_master_off_Ears": "Ears disabled",
+-    "animal_master_on_Tails": "Tail enabled",
+-    "animal_master_off_Tails": "Tail disabled",
+-    "animal_master_on_Wings": "Wings enabled",
+-    "animal_master_off_Wings": "Wings disabled",
++    "animal_master_on": "Enabled",
++    "animal_master_off": "Disabled",
+     "animal_menu_timer": "Timer",
+     "animal_menu_act": "Reactions",
+     "animal_menu_btn": "Button",
+diff --git a/Translation/FR.json b/Translation/FR.json
+index 934a737..8cc10bc 100644
+--- a/Translation/FR.json
++++ b/Translation/FR.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "Rechercher une clé…",
+-    "storage_summary": "{count} entrées, {size} au total",
++    "storage_stat_count": "Entrées",
++    "storage_stat_size": "Taille",
+     "storage_empty": "Aucune donnée ExtensionSettings correspondante.",
+     "storage_empty_generic": "Aucune donnée correspondante.",
+     "storage_select_all": "Tout",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "Oreilles",
+     "settings_tab_animal_tails": "Queue",
+     "settings_tab_animal_wings": "Ailes",
++    "s_animalBtnPosition": "Position des boutons",
++    "sd_animalBtnPosition": "Emplacement des boutons dans le salon (commun aux oreilles, à la queue et aux ailes).",
+     "s_animalTimerEnable": "Mouvement programmé",
+     "sd_animalTimerEnable": "Bouge automatiquement à l’intervalle choisi (la partie doit être portée).",
+     "s_animalActEnable": "Mouvement par réaction",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "Mouvement par bouton",
+     "sd_animalBtnEnable": "Affiche un bouton dans le salon (enregistrez d’abord les deux poses).",
+     "sd_animalCooldown": "Secondes minimales entre deux déclenchements. 0 : sans limite.",
+-    "animal_master_on_Ears": "Oreilles activées",
+-    "animal_master_off_Ears": "Oreilles désactivées",
+-    "animal_master_on_Tails": "Queue activée",
+-    "animal_master_off_Tails": "Queue désactivée",
+-    "animal_master_on_Wings": "Ailes activées",
+-    "animal_master_off_Wings": "Ailes désactivées",
++    "animal_master_on": "Activé",
++    "animal_master_off": "Désactivé",
+     "animal_menu_timer": "Minuterie",
+     "animal_menu_act": "Réactions",
+     "animal_menu_btn": "Bouton",
+diff --git a/Translation/RU.json b/Translation/RU.json
+index bc22a82..78fbf28 100644
+--- a/Translation/RU.json
++++ b/Translation/RU.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "Поиск ключей…",
+-    "storage_summary": "Записей: {count}, всего {size}",
++    "storage_stat_count": "Записи",
++    "storage_stat_size": "Объём",
+     "storage_empty": "Подходящие данные ExtensionSettings не найдены.",
+     "storage_empty_generic": "Подходящие данные не найдены.",
+     "storage_select_all": "Все",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "Уши",
+     "settings_tab_animal_tails": "Хвост",
+     "settings_tab_animal_wings": "Крылья",
++    "s_animalBtnPosition": "Положение кнопок",
++    "sd_animalBtnPosition": "Где отображаются кнопки в комнате (общие для ушей, хвоста и крыльев).",
+     "s_animalTimerEnable": "Движение по таймеру",
+     "sd_animalTimerEnable": "Автоматически двигается с заданным интервалом (часть должна быть надета).",
+     "s_animalActEnable": "Движение в ответ",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "Движение по кнопке",
+     "sd_animalBtnEnable": "Показывает кнопку в комнате (сначала сохраните обе позы).",
+     "sd_animalCooldown": "Минимум секунд между срабатываниями. 0 — без ограничения.",
+-    "animal_master_on_Ears": "Уши включены",
+-    "animal_master_off_Ears": "Уши выключены",
+-    "animal_master_on_Tails": "Хвост включён",
+-    "animal_master_off_Tails": "Хвост выключен",
+-    "animal_master_on_Wings": "Крылья включены",
+-    "animal_master_off_Wings": "Крылья выключены",
++    "animal_master_on": "Включено",
++    "animal_master_off": "Выключено",
+     "animal_menu_timer": "Таймер",
+     "animal_menu_act": "Реакции",
+     "animal_menu_btn": "Кнопка",
+diff --git a/Translation/TW.json b/Translation/TW.json
+index 7034f53..bdecd26 100644
+--- a/Translation/TW.json
++++ b/Translation/TW.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "搜尋資料鍵…",
+-    "storage_summary": "{count} 筆資料，共 {size}",
++    "storage_stat_count": "數據",
++    "storage_stat_size": "容量",
+     "storage_empty": "沒有符合的 ExtensionSettings 資料。",
+     "storage_empty_generic": "沒有符合的資料。",
+     "storage_select_all": "全選",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "耳朵",
+     "settings_tab_animal_tails": "尾巴",
+     "settings_tab_animal_wings": "翅膀",
++    "s_animalBtnPosition": "按鈕位置",
++    "sd_animalBtnPosition": "聊天室按鈕的位置（耳、尾、翅共用）。",
+     "s_animalTimerEnable": "啟用定時擺動",
+     "sd_animalTimerEnable": "依間隔時間自動擺動（需穿戴該部位）。",
+     "s_animalActEnable": "啟用互動擺動",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "啟用按鈕擺動",
+     "sd_animalBtnEnable": "在聊天室顯示按鈕，點擊即擺動（需先儲存兩個姿勢）。",
+     "sd_animalCooldown": "兩次觸發至少相隔的秒數，0 為不限制。",
+-    "animal_master_on_Ears": "已啟用耳朵",
+-    "animal_master_off_Ears": "已停用耳朵",
+-    "animal_master_on_Tails": "已啟用尾巴",
+-    "animal_master_off_Tails": "已停用尾巴",
+-    "animal_master_on_Wings": "已啟用翅膀",
+-    "animal_master_off_Wings": "已停用翅膀",
++    "animal_master_on": "啟用",
++    "animal_master_off": "停用",
+     "animal_menu_timer": "定時設定",
+     "animal_menu_act": "互動設定",
+     "animal_menu_btn": "按鈕設定",
+diff --git a/Translation/UA.json b/Translation/UA.json
+index 4d02317..0a7e3b6 100644
+--- a/Translation/UA.json
++++ b/Translation/UA.json
+@@ -84,7 +84,8 @@
+     "storage_tab_onlineSharedSettings": "OnlineSharedSettings",
+     "storage_tab_localStorage": "localStorage",
+     "storage_search": "Пошук ключів…",
+-    "storage_summary": "Записів: {count}, разом {size}",
++    "storage_stat_count": "Записи",
++    "storage_stat_size": "Обсяг",
+     "storage_empty": "Відповідних даних ExtensionSettings немає.",
+     "storage_empty_generic": "Відповідних даних немає.",
+     "storage_select_all": "Усі",
+@@ -551,6 +552,8 @@
+     "settings_tab_animal_ears": "Вуха",
+     "settings_tab_animal_tails": "Хвіст",
+     "settings_tab_animal_wings": "Крила",
++    "s_animalBtnPosition": "Розташування кнопок",
++    "sd_animalBtnPosition": "Де з’являються кнопки в кімнаті (спільні для вух, хвоста та крил).",
+     "s_animalTimerEnable": "Рух за таймером",
+     "sd_animalTimerEnable": "Автоматично рухається з заданим інтервалом (частина має бути одягнена).",
+     "s_animalActEnable": "Рух у відповідь",
+@@ -558,12 +561,8 @@
+     "s_animalBtnEnable": "Рух за кнопкою",
+     "sd_animalBtnEnable": "Показує кнопку в кімнаті (спершу збережіть обидві пози).",
+     "sd_animalCooldown": "Мінімум секунд між спрацюваннями. 0 — без обмеження.",
+-    "animal_master_on_Ears": "Вуха увімкнено",
+-    "animal_master_off_Ears": "Вуха вимкнено",
+-    "animal_master_on_Tails": "Хвіст увімкнено",
+-    "animal_master_off_Tails": "Хвіст вимкнено",
+-    "animal_master_on_Wings": "Крила увімкнено",
+-    "animal_master_off_Wings": "Крила вимкнено",
++    "animal_master_on": "Увімкнено",
++    "animal_master_off": "Вимкнено",
+     "animal_menu_timer": "Таймер",
+     "animal_menu_act": "Реакції",
+     "animal_menu_btn": "Кнопка",
+diff --git a/src/core/settings-schema.js b/src/core/settings-schema.js
+index f2ce99c..13c5839 100644
+--- a/src/core/settings-schema.js
++++ b/src/core/settings-schema.js
+@@ -134,8 +134,8 @@ const themeAdv  = (s) => !s.themeEnabled || s.themeMode !== 'advanced'; // 進
+  */
+ function animalSettings(type, cycles, delay) {
+     const base = `animal${type}`;
+-    const common = { category: 'animal', disabled: () => false };
+-    const out = { [base]: { label: `s_${base}`, desc: `sd_${base}`, type: 'checkbox', value: false, ...common } };
++    const common = { category: 'animal', disabled: s => !s[base] };   // 部位停用時，底下的項目全部反灰
++    const out = { [base]: { label: `s_${base}`, desc: `sd_${base}`, type: 'checkbox', value: false, category: 'animal', disabled: () => false } };
+     for (const mode of ANIMAL_MODES) {
+         const id = base + mode, enable = modeEnableKey(type, mode), name = mode || 'Timer';
+         const save = n => ({
+@@ -532,6 +532,12 @@ export const DEFAULT_FEATURE_SETTINGS = {
+     },
+ 
+     // ───────────────────────── animal 動物動畫 ─────────────────────────
++    // 聊天室按鈕位置（三個部位共用），座標比照 BCAR
++    animalBtnPosition: {
++        label: 's_animalBtnPosition', desc: 'sd_animalBtnPosition', type: 'select', value: 'tr',
++        options: ['tl', 'bl', 'tr', 'br'], optionLabels: ['so_fp_tl', 'so_fp_bl', 'so_fp_tr', 'so_fp_br'],
++        dropdown: true, category: 'animal', disabled: () => false,
++    },
+     ...animalSettings('Ears', 9, 150),
+     ...animalSettings('Tails', 9, 200),
+     ...animalSettings('Wings', 3, 500),
+diff --git a/src/features/animal/index.js b/src/features/animal/index.js
+index f27b4ad..a268f2d 100644
+--- a/src/features/animal/index.js
++++ b/src/features/animal/index.js
+@@ -278,8 +278,13 @@ function onActivity(data) {
+ }
+ 
+ // ───────────────────────── 聊天室按鈕 ─────────────────────────
+-// 右緣 300 起：避開 BCAR 的按鈕（y 135–270、860–995）與四足裝按鈕（y 200 / 800）。
+-export const animalButtonRect = type => [955, 300 + ANIMAL_TYPES.indexOf(type) * 45, 45, 45];
++// 座標比照 BCAR：x 0 / 955，上方自 y 135、下方自 y 860，耳、尾、翅固定依序往下。
++// BCAR 沒有右上，取右緣與上方同高。
++export function animalButtonRect(type, position = getFeature('animalBtnPosition')) {
++    const x = position === 'tr' || position === 'br' ? 955 : 0;
++    const top = position === 'tl' || position === 'tr' ? 135 : 860;
++    return [x, top + ANIMAL_TYPES.indexOf(type) * 45, 45, 45];
++}
+ 
+ function visibleButtons() {
+     if (globalThis.CurrentScreen !== 'ChatRoom' || globalThis.CurrentCharacter
+diff --git a/src/settings/layout.js b/src/settings/layout.js
+index 1a5c8f6..5b69073 100644
+--- a/src/settings/layout.js
++++ b/src/settings/layout.js
+@@ -7,8 +7,10 @@
+ export const PANEL_X = 200;
+ export const PANEL_Y = 180;
+ export const PANEL_W = 1600;
+-/** 所有面板上方分頁列的高度（canvas 分頁、容量分頁、域名標題列一致）。 */
++/** 分頁格高度（canvas 分頁、容量分頁、域名標題列一致）。 */
+ export const PANEL_TAB_H = 65;
++/** 左側分頁欄寬度（主題 / UI / 沉浸 / 動物 / 容量 一致）。 */
++export const SIDE_TAB_W = 260;
+ /** 主題 / UI / 沉浸 / 動物 面板高度。 */
+ export const PANEL_H = 650;
+ /** 容量 / 域名 面板高度（DOM，內容可捲動）。 */
+diff --git a/src/settings/settings-page.js b/src/settings/settings-page.js
+index 2a3ca96..b25c193 100644
+--- a/src/settings/settings-page.js
++++ b/src/settings/settings-page.js
+@@ -11,7 +11,7 @@ import { T } from '../core/i18n.js';
+ import { langFlag, openLanguageDropdown, openFontPicker, promptInput, openColorPicker } from './pickers.js';
+ import { currentGameLanguage } from '../game/language.js';
+ import { openStorageManager, closeStorageManager, closeStorageManagerLayer, isStorageManagerOpen, positionStorageManager } from './storage-manager.js';
+-import { PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_TAB_H, PANEL_ROWS, ANIMAL_PANEL_W, ANIMAL_SIDE_X, ANIMAL_SIDE_W, ANIMAL_CHAR_H, ANIMAL_CHAR_ZOOM, ANIMAL_BTN_H } from './layout.js';
++import { PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_TAB_H, PANEL_ROWS, SIDE_TAB_W, ANIMAL_PANEL_W, ANIMAL_SIDE_X, ANIMAL_SIDE_W, ANIMAL_CHAR_H, ANIMAL_CHAR_ZOOM, ANIMAL_BTN_H } from './layout.js';
+ import { createAnimalPreview } from '../features/animal/preview.js';
+ import { ANIMAL_TYPES, ANIMAL_MODES, modeEnableKey, buildCopyPatch, buildBcarPatch } from '../features/animal/actions.js';
+ import { openLocalAsync, isLocalModalOpen } from '../core/modal-service.js';
+@@ -95,6 +95,7 @@ function settingsInCategory(category) {
+ function animalEntries(type, mode) {
+     const id = `animal${type}${mode}`;
+     return [modeEnableKey(type, mode), ...['Interval', 'Cycles', 'Delay', 'Save1', 'Save2', 'Clear'].map(field => id + field)]
++        .concat(mode === 'Btn' ? ['animalBtnPosition'] : [])
+         .map(key => [key, DEFAULT_FEATURE_SETTINGS[key]]);
+ }
+ 
+@@ -115,7 +116,7 @@ const SECTION_LABELS = {
+     ui: ['settings_tab_ui', 'settings_tab_ui_colors'],
+     theme: ['settings_tab_theme_basic', 'settings_tab_theme_advanced', 'settings_tab_theme_saved'],
+     immersion: ['settings_tab_immersion_expressions', 'settings_tab_immersion_chat', 'settings_tab_immersion_other'],
+-    animal: ['settings_tab_animal_ears', 'settings_tab_animal_tails', 'settings_tab_animal_wings'],   // 前面另有一格空白佔位
++    animal: ['settings_tab_animal_ears', 'settings_tab_animal_tails', 'settings_tab_animal_wings'],   // 動物頁的部位分頁在左側
+ };
+ 
+ function visibleSettings() {
+@@ -126,6 +127,15 @@ function visibleSettings() {
+     return pageSlice(currentCategory);
+ }
+ 
++/** 按鈕位置是三個部位共用的設定：目前部位停用、或按鈕觸發沒開時一併反灰。 */
++function isSettingDisabled(key, def) {
++    if (key === 'animalBtnPosition') {
++        const type = currentAnimalType();
++        return !fSettings[`animal${type}`] || !fSettings[modeEnableKey(type, 'Btn')];
++    }
++    return !!def.disabled?.(fSettings);
++}
++
+ function settingLayouts() {
+     const entries = visibleSettings();
+     if (currentCategory === 'hotfix') {
+@@ -166,79 +176,88 @@ function settingLayouts() {
+     // 預設每欄 7 條（PANEL_ROWS），超過換到下一欄；只有「簡易主題」頁特殊處理成 5 條
+     const rows = currentCategory === 'theme' && currentSection === 0 ? 5 : PANEL_ROWS;
+     const columns = splitColumns ? 2 : Math.max(1, Math.ceil(entries.length / rows));
+-    const columnW = panelWidth() / columns;
++    const columnW = (panelWidth() - SIDE_TAB_W) / columns;
+     return entries.map((entry, index) => {
+         const column = splitColumns ? (index >= splitIndex ? 1 : 0) : Math.floor(index / rows);
+         const row = splitColumns ? (column ? index - splitIndex : index) : index % rows;
+-        const x = PANEL_X + 15 + column * columnW;
++        const x = PANEL_X + SIDE_TAB_W + 15 + column * columnW;
+         const width = columnW - 30;
+         const totalControlW = columns === 1 ? SEL_WIDTH : Math.max(190, Math.min(320, width * 0.48));
+         const trailing = entry[1].type === 'bar' ? BAR_VAL_W + SOUND_GAP : 0;
+         const controlW = totalControlW - trailing;
+-        return { entry, x, y: 270 + row * Y_INC, width, controlX: x + width - totalControlW, controlW };
++        return { entry, x, y: PANEL_Y + 50 + row * Y_INC, width, controlX: x + width - totalControlW, controlW };
+     });
+ }
+ 
+ // ───────────────────────────── 動物頁版面 ─────────────────────────────
+-// 分頁列四格（第一格空白），左側一欄寬度同一格：總開關＋三種觸發方式；右側是目前方式的設定。
+-const ANIMAL_TAB_W = ANIMAL_PANEL_W / 4;
+-const ANIMAL_BODY_X = PANEL_X + ANIMAL_TAB_W + 15;
+-const ANIMAL_BODY_W = ANIMAL_PANEL_W - ANIMAL_TAB_W - 30;
++// 上方分頁列是三種觸發方式，左側一欄是部位；左上角那一格是目前部位的啟用／停用。
++const ANIMAL_BODY_X = PANEL_X + SIDE_TAB_W + 15;
++const ANIMAL_BODY_W = ANIMAL_PANEL_W - SIDE_TAB_W - 30;
+ const ANIMAL_THIRD_W = (ANIMAL_BODY_W - 20) / 3;
+ const ANIMAL_HALF_W = (ANIMAL_BODY_W - 10) / 2;
++const ANIMAL_MODE_W = (ANIMAL_PANEL_W - SIDE_TAB_W) / ANIMAL_MODES.length;
+ const animalRowY = row => 270 + row * Y_INC;
+-const animalMenuRect = index => [PANEL_X + 10, animalRowY(index), ANIMAL_TAB_W - 20, ITEM_H];
+-const ANIMAL_COPY_RECT = [ANIMAL_BODY_X, animalRowY(5), ANIMAL_HALF_W, ITEM_H];
+-const ANIMAL_BCAR_RECT = [ANIMAL_BODY_X + ANIMAL_HALF_W + 10, animalRowY(5), ANIMAL_HALF_W, ITEM_H];
++const ANIMAL_MASTER_RECT = [PANEL_X + 10, PANEL_Y + 7, SIDE_TAB_W - 20, PANEL_TAB_H - 12];
++const animalModeRect = index => [PANEL_X + SIDE_TAB_W + index * ANIMAL_MODE_W, PANEL_Y, ANIMAL_MODE_W, PANEL_TAB_H];
++const ANIMAL_COPY_RECT = [ANIMAL_BODY_X, animalRowY(6), ANIMAL_HALF_W, ITEM_H];
++const ANIMAL_BCAR_RECT = [ANIMAL_BODY_X + ANIMAL_HALF_W + 10, animalRowY(6), ANIMAL_HALF_W, ITEM_H];
+ const MODE_LABELS = { '': 'animal_menu_timer', Act: 'animal_menu_act', Btn: 'animal_menu_btn' };
+ 
+-/** 啟用開關與三個 bar 一列一項；儲存 / 儲存 / 清除三個按鈕併成一列。 */
++/** 啟用開關與三個 bar 一列一項；三個姿勢按鈕併成一列；按鈕觸發頁下方再接按鈕位置。 */
+ function animalLayouts(entries) {
+     return entries.map((entry, index) => {
+         if (entry[1].type === 'action') {
+             return { entry, x: ANIMAL_BODY_X + (index - 4) * (ANIMAL_THIRD_W + 10), y: animalRowY(4), width: ANIMAL_THIRD_W, controlX: 0, controlW: 0 };
+         }
+-        const controlW = 320 - BAR_VAL_W - SOUND_GAP;
+-        return { entry, x: ANIMAL_BODY_X, y: animalRowY(index), width: ANIMAL_BODY_W, controlX: ANIMAL_BODY_X + ANIMAL_BODY_W - 320, controlW };
++        const row = entry[0] === 'animalBtnPosition' ? 5 : index;
++        const controlW = entry[1].type === 'select' ? 320 : 320 - BAR_VAL_W - SOUND_GAP;
++        return { entry, x: ANIMAL_BODY_X, y: animalRowY(row), width: ANIMAL_BODY_W, controlX: ANIMAL_BODY_X + ANIMAL_BODY_W - 320, controlW };
+     });
+ }
+ 
++/** 停用時用灰字，底色同其他停用控制項。 */
++function drawAnimalButton(rect, label, disabled) {
++    const [x, y, w, h] = rect;
++    DrawButton(x, y, w, h, '', disabled ? '#ebebe4' : 'White', '', '', disabled);
++    DrawTextFit(label, x + w / 2, y + h / 2, w - 20, disabled ? 'Gray' : 'Black');
++}
++
+ function drawAnimalMenu() {
+     const type = currentAnimalType();
++    const on = !!fSettings[`animal${type}`];
+     const accent = fSettings.themeEnabled ? '%accent' : '#8ab4f8';
+-    DrawRect(PANEL_X + ANIMAL_TAB_W, PANEL_Y + PANEL_TAB_H, 2, PANEL_H - PANEL_TAB_H, 'Black');
+     centered(() => {
+-        const on = !!fSettings[`animal${type}`];
+-        DrawButton(...animalMenuRect(0), '', on ? '#5FBD7A' : 'White');
+-        const [mx, my, mw, mh] = animalMenuRect(0);
+-        DrawTextFit(T(`animal_master_${on ? 'on' : 'off'}_${type}`), mx + mw / 2, my + mh / 2, mw - 20, 'Black');
++        const [mx, my, mw, mh] = ANIMAL_MASTER_RECT;
++        DrawButton(mx, my, mw, mh, '', on ? '#5FBD7A' : 'White');
++        DrawTextFit(T(on ? 'animal_master_on' : 'animal_master_off'), mx + mw / 2, my + mh / 2, mw - 20, 'Black');
+         ANIMAL_MODES.forEach((mode, index) => {
+-            const [x, y, w, h] = animalMenuRect(index + 1);
+-            DrawButton(x, y, w, h, T(MODE_LABELS[mode]), 'White');
+-            if (mode === animalMode) DrawRect(x, y + h - 6, w, 6, accent);
++            drawTab(animalModeRect(index), T(MODE_LABELS[mode]), mode === animalMode, on);
++            const [x, y, w, h] = animalModeRect(index);
++            if (mode === animalMode) DrawRect(x + 2, y + h - 5, w - 4, 5, accent);
+         });
+-        DrawButton(...ANIMAL_COPY_RECT, T('animal_copy'), 'White');
+-        DrawButton(...ANIMAL_BCAR_RECT, T('animal_bcar'), 'White');
++        drawAnimalButton(ANIMAL_COPY_RECT, T('animal_copy'), !on);
++        drawAnimalButton(ANIMAL_BCAR_RECT, T('animal_bcar'), !on);
+     });
+ }
+ 
+ /** 回傳是否點到了動物頁自己的按鈕。 */
+ function clickAnimalMenu() {
+     const type = currentAnimalType();
+-    if (MouseIn(...animalMenuRect(0))) {
++    if (MouseIn(...ANIMAL_MASTER_RECT)) {
+         setFeature(`animal${type}`, !fSettings[`animal${type}`]);
+         currentSetting = `animal${type}`;
++        stopBarDrag();
+         return true;
+     }
+-    const index = ANIMAL_MODES.findIndex((_, i) => MouseIn(...animalMenuRect(i + 1)));
++    const index = ANIMAL_MODES.findIndex((_, i) => MouseIn(...animalModeRect(i)));
+     if (index >= 0) {
+         animalMode = ANIMAL_MODES[index];
+         currentSetting = ''; actionDone.clear(); stopBarDrag();
+         animalPreview?.rebuild();
+         return true;
+     }
+-    if (MouseIn(...ANIMAL_COPY_RECT)) { openAnimalCopy(); return true; }
+-    if (MouseIn(...ANIMAL_BCAR_RECT)) { applyBcar(); return true; }
++    if (MouseIn(...ANIMAL_COPY_RECT)) { if (fSettings[`animal${type}`]) openAnimalCopy(); return true; }
++    if (MouseIn(...ANIMAL_BCAR_RECT)) { if (fSettings[`animal${type}`]) applyBcar(); return true; }
+     return false;
+ }
+ 
+@@ -368,31 +387,40 @@ function drawHoverOverlay(x, y, w, h) {
+     } finally { ctx.globalAlpha = alpha; }
+ }
+ 
++/** 單一分頁格（不含作用中標示線，方向由呼叫端決定）。 */
++function drawTab([x, y, w, h], label, active, enabled = true) {
++    const hover = !active && MouseIn(x, y, w, h);
++    DrawRect(x + 2, y + 2, w - 4, h - 2, 'White');
++    if (hover) drawHoverOverlay(x + 2, y + 2, w - 4, h - 2);
++    // 懸停時文字跟著亮起（'Black' 由染色引擎換成主題文字色）
++    DrawTextFit(label, x + w / 2, y + h / 2 - 2, w - 24, !enabled ? 'Gray' : active || hover ? 'Black' : '#555555');
++}
++
++/** 左側分頁格；動物頁最上面讓給啟用／停用那一格。 */
++function sideTabRect(index) {
++    const lead = currentCategory === 'animal' ? 1 : 0;
++    return [PANEL_X, PANEL_Y + (index + lead) * PANEL_TAB_H, SIDE_TAB_W, PANEL_TAB_H];
++}
++
+ /**
+- * 面板外框 + 上方分頁列。造型比照容量 / 域名面板：分頁列高 PANEL_TAB_H、
+- * 底下一條分隔線，作用中的分頁用強調色底線標示（不再整格填色）。
++ * 面板外框 + 左側分頁欄。作用中的分頁在靠內容的一側用強調色標示（不整格填色）。
+  * 位置與尺寸全來自 layout.js，跟容量 / 域名面板共用同一個外框。
+  */
+ function drawPanelFrame(sectionCount) {
+     const accent = fSettings.themeEnabled ? '%accent' : '#8ab4f8';
+     const labels = SECTION_LABELS[currentCategory];
+     const panelW = panelWidth();
+-    const lead = currentCategory === 'animal' ? 1 : 0;   // 動物頁第一格是空白佔位
+-    const tabW = panelW / (sectionCount + lead);
+     DrawEmptyRect(PANEL_X, PANEL_Y, panelW, PANEL_H, 'Black', 3);
+     centered(() => {
+         for (let index = 0; index < sectionCount; index++) {
+-            const x = PANEL_X + (index + lead) * tabW;
++            const [x, y, w, h] = sideTabRect(index);
+             const active = currentSection === index;
+-            const hover = !active && MouseIn(x, PANEL_Y, tabW, PANEL_TAB_H);
+-            DrawRect(x + 2, PANEL_Y + 2, tabW - 4, PANEL_TAB_H - 2, 'White');
+-            if (hover) drawHoverOverlay(x + 2, PANEL_Y + 2, tabW - 4, PANEL_TAB_H - 2);
+-            if (active) DrawRect(x + 2, PANEL_Y + PANEL_TAB_H - 5, tabW - 4, 5, accent);
+-            DrawTextFit(T(labels[index]), x + tabW / 2, PANEL_Y + PANEL_TAB_H / 2 - 2, tabW - 24, active || hover ? 'Black' : '#555555');   // 懸停時文字跟著亮起（'Black' 由染色引擎換成主題文字色）
++            drawTab([x, y, w, h], T(labels[index]), active);
++            if (active) DrawRect(x + w - 6, y + 2, 6, h - 2, accent);
+         }
+     });
+-    DrawRect(PANEL_X, PANEL_Y + PANEL_TAB_H, panelW, 2, 'Black');
+-    if (lead) DrawRect(PANEL_X + tabW, PANEL_Y, 2, PANEL_TAB_H, 'Black');
++    DrawRect(PANEL_X + SIDE_TAB_W, PANEL_Y, 2, PANEL_H, 'Black');
++    if (currentCategory === 'animal') DrawRect(PANEL_X, PANEL_Y + PANEL_TAB_H, panelW, 2, 'Black');
+ }
+ 
+ // ───────────────────────────── 動物頁：擺動預覽區塊 ─────────────────────────────
+@@ -598,10 +626,10 @@ function run() {
+     for (const layout of settingLayouts()) {
+         const [key, def] = layout.entry;
+         const { x, y, width, controlX } = layout;
+-        const disabled = !!def.disabled?.(fSettings);
++        const disabled = isSettingDisabled(key, def);
+         const hovered = !disabled && MouseIn(x, y, width, ITEM_H);
+         if (hovered) drawHoverOverlay(x - 4, y - 2, width + 8, ITEM_H + 4);
+-        const highlight = currentSetting === key ? 'Red' : 'Black';
++        const highlight = currentCategory === 'animal' && disabled ? 'Gray' : currentSetting === key ? 'Red' : 'Black';
+ 
+         if (key === 'themeSlot') {
+             DrawTextFit(T(def.label), x + 70, y + ITEM_H / 2, Math.max(80, controlX - x - 85), highlight, 'Gray');
+@@ -639,6 +667,8 @@ function run() {
+         } else if (def.type === 'input') {
+             DrawTextFit(T(def.label), x + 70, y + ITEM_H / 2, Math.max(80, controlX - x - 85), highlight, 'Gray');
+             drawInputControl(key, def, layout, disabled);
++        } else if (def.type === 'action' && currentCategory === 'animal') {
++            centered(() => drawAnimalButton([x, y, width, ITEM_H], T(actionDone.has(key) ? def.actionDoneLabel : def.label), disabled));
+         } else if (def.type === 'action') {
+             const caption = actionDone.has(key) ? T(def.actionDoneLabel) : T(def.label);
+             centered(() => DrawButton(x, y, Math.min(ACTION_W, width), ITEM_H, caption, disabled ? '#ebebe4' : 'White', '', '', disabled));
+@@ -726,10 +756,8 @@ function click() {
+ 
+     if (PANEL_CATEGORIES.has(currentCategory)) {
+         const sections = computeSections(currentCategory);
+-        const lead = currentCategory === 'animal' ? 1 : 0;
+-        const tabW = panelWidth() / (sections.length + lead);
+         for (let index = 0; index < sections.length; index++) {
+-            if (!MouseIn(PANEL_X + (index + lead) * tabW, PANEL_Y, tabW, PANEL_TAB_H)) continue;
++            if (!MouseIn(...sideTabRect(index))) continue;
+             if (currentSection !== index && currentCategory === 'animal') animalPreview?.rebuild();   // 換分頁：清掉上一個部位的播放
+             currentSection = index; currentSetting = ''; actionDone.clear(); stopBarDrag(); return;
+         }
+@@ -743,7 +771,7 @@ function click() {
+     for (const layout of settingLayouts()) {
+         const [key, def] = layout.entry;
+         const { x, y, width } = layout;
+-        const disabled = !!def.disabled?.(fSettings);
++        const disabled = isSettingDisabled(key, def);
+ 
+         if (key === 'themeSlot') {
+             if (!disabled) for (const { value, rect } of slotOptions(layout, def.options)) {
+diff --git a/src/settings/storage-manager.js b/src/settings/storage-manager.js
+index 20a75cc..786df72 100644
+--- a/src/settings/storage-manager.js
++++ b/src/settings/storage-manager.js
+@@ -1,5 +1,5 @@
+ import { byteSize, enableMomentumScroll, positionPanel } from '../core/util.js';
+-import { PANEL_X, PANEL_Y, PANEL_W, PANEL_OVERLAY_H, PANEL_TAB_H } from './layout.js';
++import { PANEL_X, PANEL_Y, PANEL_W, PANEL_OVERLAY_H, PANEL_TAB_H, SIDE_TAB_W } from './layout.js';
+ import { T } from '../core/i18n.js';
+ 
+ const ROOT_ID = 'lce-storage-manager';
+@@ -131,13 +131,13 @@ function injectStyle() {
+     if (document.getElementById(STYLE_ID)) return;
+     const style = document.createElement('style'); style.id = STYLE_ID;
+     style.textContent = `
+-#${ROOT_ID}{position:absolute;z-index:100;display:flex;flex-direction:column;overflow:hidden;background:var(--lce-main,#202124);color:var(--lce-text,#f2f2f2);border:2px solid var(--lce-accent,#8ab4f8);border-radius:18px;box-shadow:0 24px 80px #000b;font:16px Arial,sans-serif}
+-#${ROOT_ID} *{box-sizing:border-box}.lce-storage-head{display:flex;gap:16px;align-items:center;flex:none;height:calc(${PANEL_TAB_H} * var(--lce-u,.5px));padding:0 24px;border-bottom:1px solid #ffffff2e}.lce-storage-title{display:flex;align-self:stretch;gap:6px;flex:1}.lce-storage-tab{display:flex;align-items:center;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;opacity:.68}.lce-storage-tab:hover{opacity:1;background:#ffffff0a}.lce-storage-tab.active{opacity:1;border-bottom-color:var(--lce-accent,#8ab4f8)}.lce-storage-summary{opacity:.75;white-space:nowrap}
++#${ROOT_ID}{position:absolute;z-index:100;display:flex;overflow:hidden;background:var(--lce-main,#202124);color:var(--lce-text,#f2f2f2);border:2px solid var(--lce-accent,#8ab4f8);border-radius:18px;box-shadow:0 24px 80px #000b;font:16px Arial,sans-serif}
++#${ROOT_ID} *{box-sizing:border-box}.lce-storage-side{display:flex;flex-direction:column;flex:none;width:calc(${SIDE_TAB_W} * var(--lce-u,.5px));border-right:1px solid #ffffff2e}.lce-storage-main{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}.lce-storage-title{display:flex;flex:1;flex-direction:column;min-height:0;overflow-y:auto}.lce-storage-tab{display:flex;flex:none;align-items:center;min-height:calc(${PANEL_TAB_H} * var(--lce-u,.5px));padding:4px 10px;border:0;border-right:3px solid transparent;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;overflow-wrap:anywhere;cursor:pointer;opacity:.68}.lce-storage-tab:hover{opacity:1;background:#ffffff0a}.lce-storage-tab.active{opacity:1;border-right-color:var(--lce-accent,#8ab4f8)}.lce-storage-summary{display:grid;gap:4px;padding:12px 10px;border-top:1px solid #ffffff2e}.lce-storage-stat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.lce-storage-stat>span:first-child{opacity:.75}
+ .lce-storage-toolbar{display:flex;gap:10px;padding:14px 24px;background:#ffffff0a}.lce-storage-search{flex:1;min-width:120px;padding:10px 14px;border:1px solid #ffffff35;border-radius:10px;background:#0004;color:inherit;font:inherit}
+ .lce-storage-list{overflow:auto;touch-action:pan-x;padding:0 24px 24px;cursor:grab}.lce-storage-list.lce-drag-scrolling{cursor:grabbing;user-select:none}.lce-storage-columns,.lce-storage-row{display:grid;grid-template-columns:44px minmax(180px,1fr) 120px 210px;gap:12px;align-items:center}.lce-storage-columns{position:sticky;top:0;z-index:2;padding:8px 16px;background:var(--lce-main,#202124);border-bottom:1px solid #ffffff2e;font-weight:700}.lce-storage-select-all{display:flex;align-items:center}.lce-storage-sort{width:max-content;padding:4px 8px;border:1px solid #ffffff24;border-radius:7px;background:#ffffff0d;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-align:left}.lce-storage-sort:hover{border-color:var(--lce-accent,#8ab4f8);color:var(--lce-accent,#8ab4f8)}.lce-storage-sort-size{justify-self:end;text-align:right}.lce-storage-batch{display:flex;align-items:center;justify-content:flex-end;gap:8px}.lce-storage-row{height:40px;padding:4px 16px;margin:8px 0;background:#ffffff0d;border:1px solid #ffffff18;border-radius:12px}.lce-storage-row.lce-storage-row-confirming{height:auto}.lce-storage-row>input,.lce-storage-columns input,.lce-storage-import-row input{width:18px;height:18px;accent-color:var(--lce-accent,#8ab4f8)}
+ .lce-storage-key{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.lce-storage-size{opacity:.72;text-align:right}.lce-storage-actions{display:flex;justify-content:flex-end;gap:8px}.lce-storage-actions>.lce-storage-btn{flex:0 1 72px}.lce-storage-btn{min-width:0;min-height:30px;padding:5px 8px;border:0;border-radius:8px;cursor:pointer;background:#ffffff20;color:inherit;font-size:14px;font-weight:650;line-height:20px;white-space:nowrap}.lce-storage-btn:hover{filter:brightness(1.2)}.lce-storage-btn:disabled{cursor:not-allowed;opacity:.4;filter:none}.lce-storage-danger{background:#d84b4b;color:#fff}.lce-storage-confirm{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:4px;color:#ffb4ab}.lce-storage-empty{text-align:center;padding:60px;opacity:.7}
+ .lce-storage-modal-backdrop{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:28px;background:#000b}.lce-storage-modal{display:flex;max-height:100%;width:min(1500px,100%);flex-direction:column;overflow:hidden;border:1px solid var(--lce-accent,#8ab4f8);border-radius:14px;background:var(--lce-main,#202124);box-shadow:0 20px 60px #000}.lce-storage-modal-head{padding:16px 20px;border-bottom:1px solid #ffffff2e;font-size:1.2rem;font-weight:700}.lce-storage-import-list{overflow:auto;padding:10px 18px}.lce-storage-import-columns,.lce-storage-import-row{display:grid;grid-template-columns:56px minmax(150px,.7fr) minmax(220px,1fr) minmax(220px,1fr);gap:10px;align-items:start}.lce-storage-import-columns{position:sticky;top:-10px;z-index:1;padding:10px;background:var(--lce-main,#202124);font-weight:700}.lce-storage-import-row{padding:10px;border-top:1px solid #ffffff18}.lce-storage-import-value{max-height:110px;overflow:auto;margin:0;padding:8px;border-radius:7px;background:#0005;white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,Consolas,monospace}.lce-storage-modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #ffffff2e}.lce-storage-modal-actions span{margin-right:auto;opacity:.8}
+-@media(max-width:800px){.lce-storage-head{height:auto;padding-top:8px;align-items:stretch;flex-direction:column}.lce-storage-title{overflow-x:auto}.lce-storage-summary{display:none}.lce-storage-toolbar{flex-wrap:wrap}.lce-storage-columns,.lce-storage-row{grid-template-columns:42px 1fr auto}.lce-storage-columns>:nth-child(3),.lce-storage-size{display:none}.lce-storage-columns>:nth-child(4),.lce-storage-actions{grid-column:2/-1}.lce-storage-import-columns,.lce-storage-import-row{grid-template-columns:36px 1fr}.lce-storage-import-columns>:nth-child(n+3),.lce-storage-import-value{grid-column:2}.lce-storage-import-columns>:nth-child(n+3){display:none}}
++@media(max-width:800px){#${ROOT_ID}{flex-direction:column}.lce-storage-side{width:auto;border-right:0;border-bottom:1px solid #ffffff2e}.lce-storage-title{flex-direction:row;overflow-x:auto}.lce-storage-summary{display:flex;gap:16px;padding:6px 10px}.lce-storage-toolbar{flex-wrap:wrap}.lce-storage-columns,.lce-storage-row{grid-template-columns:42px 1fr auto}.lce-storage-columns>:nth-child(3),.lce-storage-size{display:none}.lce-storage-columns>:nth-child(4),.lce-storage-actions{grid-column:2/-1}.lce-storage-import-columns,.lce-storage-import-row{grid-template-columns:36px 1fr}.lce-storage-import-columns>:nth-child(n+3),.lce-storage-import-value{grid-column:2}.lce-storage-import-columns>:nth-child(n+3){display:none}}
+ `;
+     document.head.appendChild(style);
+ }
+@@ -160,9 +160,10 @@ export function openStorageManager() {
+     let sortDirection = -1;
+     const selected = new Set();
+     const root = document.createElement('section'); root.id = ROOT_ID; root.setAttribute('aria-label', T('storage_title'));
+-    const head = document.createElement('header'); head.className = 'lce-storage-head';
++    const side = document.createElement('aside'); side.className = 'lce-storage-side';
++    const main = document.createElement('div'); main.className = 'lce-storage-main';
+     const tabs = document.createElement('nav'); tabs.className = 'lce-storage-title';
+-    const summary = document.createElement('div'); summary.className = 'lce-storage-summary'; head.append(tabs, summary);
++    const summary = document.createElement('div'); summary.className = 'lce-storage-summary'; side.append(tabs, summary);
+     const toolbar = document.createElement('div'); toolbar.className = 'lce-storage-toolbar';
+     const search = document.createElement('input'); search.className = 'lce-storage-search'; search.type = 'search'; search.placeholder = T('storage_search');
+     const list = document.createElement('div'); list.className = 'lce-storage-list';
+@@ -171,7 +172,8 @@ export function openStorageManager() {
+     const renderTabs = () => {
+         tabs.replaceChildren();
+         for (const type of STORE_TYPES) {
+-            const tab = button(T(`storage_tab_${type}`), `lce-storage-tab${type === activeType ? ' active' : ''}`, () => {
++            // 長名稱只在大小寫交界處換行（ExtensionSettings → Extension / Settings）
++            const tab = button(T(`storage_tab_${type}`).replace(/([a-z])(?=[A-Z])/g, '$1\u200b'), `lce-storage-tab${type === activeType ? ' active' : ''}`, () => {
+                 if (type === activeType) return;
+                 activeType = type; selected.clear(); search.value = ''; renderTabs(); render();
+             });
+@@ -191,7 +193,12 @@ export function openStorageManager() {
+             return compared * sortDirection;
+         });
+         const total = allRows.reduce((sum, row) => sum + row.size, 0);
+-        summary.textContent = T('storage_summary').replace('{count}', String(allRows.length)).replace('{size}', formatBytes(total));
++        summary.replaceChildren(...[['storage_stat_count', String(allRows.length)], ['storage_stat_size', formatBytes(total)]].map(([label, value]) => {
++            const stat = document.createElement('div'); stat.className = 'lce-storage-stat';
++            const name = document.createElement('span'); name.textContent = T(label);
++            const number = document.createElement('span'); number.textContent = value;
++            stat.append(name, number); return stat;
++        }));
+         for (const key of [...selected]) if (!allRows.some(row => row.key === key)) selected.delete(key);
+         list.replaceChildren();
+         const columns = document.createElement('div'); columns.className = 'lce-storage-columns';
+@@ -293,6 +300,6 @@ export function openStorageManager() {
+         catch (error) { console.warn('[LCE] Invalid storage backup:', error); window.alert(T('storage_import_invalid')); }
+     });
+     search.addEventListener('input', render);
+-    root.append(head, toolbar, fileInput, list); document.body.appendChild(root);
++    main.append(toolbar, fileInput, list); root.append(side, main); document.body.appendChild(root);
+     enableMomentumScroll(list); positionStorageManager(); renderTabs(); render();
+ }
+diff --git a/tests/animal.test.mjs b/tests/animal.test.mjs
+index ff28e14..135d582 100644
+--- a/tests/animal.test.mjs
++++ b/tests/animal.test.mjs
+@@ -132,7 +132,7 @@ test('animal page: three part tabs, shared layout for each trigger mode', async
+         'src/settings/storage-manager.js': { openStorageManager() {}, closeStorageManager() {}, closeStorageManagerLayer: () => false, isStorageManagerOpen: () => false, positionStorageManager() {} },
+         'src/settings/trusted-domain-manager.js': { openTrustedDomainManager() {}, closeTrustedDomainManager() {}, isTrustedDomainManagerOpen: () => false, positionTrustedDomainManager() {} },
+     }, append: { 'src/settings/settings-page.js': `
+-        export function testAnimal(section) { currentCategory = 'animal'; currentSection = section; return { sections: computeSections('animal').length, rows: settingLayouts(), labels: SECTION_LABELS.animal }; }
++        export function testAnimal(section, mode = '') { animalMode = mode; currentCategory = 'animal'; currentSection = section; return { sections: computeSections('animal').length, rows: settingLayouts(), labels: SECTION_LABELS.animal }; }
+     ` } });
+     const view = await rt.load('src/settings/settings-page.js');
+     for (const [i, type] of ['Ears', 'Tails', 'Wings'].entries()) {
+@@ -143,6 +143,11 @@ test('animal page: three part tabs, shared layout for each trigger mode', async
+         assert.equal(new Set(rows.slice(0, 4).map(r => r.x)).size, 1);
+         assert.equal(new Set(rows.slice(4).map(r => r.y)).size, 1, 'save / save / clear share a row');
+         assert.equal(labels.length, 3);
++        const btn = view.testAnimal(i, 'Btn').rows;
++        const position = btn.find(r => r.entry[0] === 'animalBtnPosition');
++        assert.ok(position.y > btn.find(r => r.entry[0] === `animal${type}BtnSave2`).y, 'position sits under the pose row');
++        assert.ok(rows.every(r => r.entry[1].disabled({ [`animal${type}`]: false })));
++        assert.ok(rows.every(r => !r.entry[1].disabled({ [`animal${type}`]: true })));
+     }
+ });
+ 
+@@ -926,7 +931,7 @@ test('send budget reports which signal it used, and the fallback estimate is del
+ 
+ test('master switch off makes every trigger ineffective even when its own switch is on', async () => {
+     const player = { MemberNumber: 1, Appearance: [makeItem('Other')] };
+-    const clicks = { x: 960, y: 320 };
++    const clicks = { x: 960, y: 150 };
+     const { rt, mod, run } = await animalRuntime({ player, globals: { MouseIn: (x, y, w, h) => clicks.x >= x && clicks.x < x + w && clicks.y >= y && clicks.y < y + h } });
+     rt.settings.updateSettings({ animalEarsBtn: true, animalEarsBtnState1: { Name: 'A' }, animalEarsBtnState2: { Name: 'B' } });
+     mod.installAnimalAnimations();
+@@ -943,6 +948,15 @@ test('master switch off makes every trigger ineffective even when its own switch
+     assert.equal(player.Appearance[0].Asset.Name, 'A');
+ });
+ 
++test('chat buttons follow BCAR coordinates in all four corners', async () => {
++    const { mod } = await animalRuntime();
++    const rect = (type, position) => Array.from(mod.animalButtonRect(type, position));
++    assert.deepEqual(rect('Ears', 'tl'), [0, 135, 45, 45]);
++    assert.deepEqual(rect('Wings', 'bl'), [0, 950, 45, 45]);
++    assert.deepEqual(rect('Tails', 'tr'), [955, 180, 45, 45]);
++    assert.deepEqual(rect('Ears', 'br'), [955, 860, 45, 45]);
++});
++
+ test('copying settings targets only other modes of the same part; timer interval keeps its floor', async () => {
+     const { rt } = await animalRuntime();
+     const { buildCopyPatch } = await rt.load('src/features/animal/actions.js');
+diff --git a/tests/settings-panel.test.mjs b/tests/settings-panel.test.mjs
+index 1db4f5a..de3a5ed 100644
+--- a/tests/settings-panel.test.mjs
++++ b/tests/settings-panel.test.mjs
+@@ -63,13 +63,13 @@ test('canvas panels share the unified frame: X200 Y180 W1600, 7 rows per column
+         const byColumn = new Map();
+         for (const row of rows) byColumn.set(row.x, [...(byColumn.get(row.x) ?? []), row]);
+         for (const [x, column] of byColumn) {
+-            assert.ok(x >= 200 && x < 1800, `${category}/${section} column x ${x} inside panel`);
++            assert.ok(x >= 460 && x < 1800, `${category}/${section} column x ${x} right of the side tabs`);
+             assert.ok(column.length <= specialRows || category === 'immersion', `${category}/${section} column has ${column.length} rows`);
+         }
+         for (const row of rows) {
+             assert.ok(row.x + row.width <= 1800, `${row.entry[0]} stays inside the 1600-wide panel`);
+             assert.ok(row.y + 65 <= 830, `${row.entry[0]} stays inside the 650-high panel`);
+-            assert.ok(row.y >= 245, `${row.entry[0]} sits below the 65px tab row`);
++            assert.ok(row.y >= (category === 'animal' ? 245 : 180), `${row.entry[0]} starts inside the panel`);
+         }
+     }
+ });

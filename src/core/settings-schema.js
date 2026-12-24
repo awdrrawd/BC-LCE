@@ -1,5 +1,5 @@
 import { createThemeActions } from '../settings/theme-actions.js';
-import { saveAnimalPose, clearAnimalAnim, MAX_CYCLES, MIN_DELAY, MAX_DELAY } from '../features/animal/actions.js';
+import { saveAnimalPose, clearAnimalAnim, ANIMAL_MODES, modeEnableKey, MAX_CYCLES, MIN_DELAY, MAX_DELAY } from '../features/animal/actions.js';
 import { applyAnimationEngineSetting } from '../game/setting-effects.js';
 import { grantWardrobe } from '../game/setting-effects.js';
 import { runBcxCurseCheck } from '../features/hotfix/actions.js';
@@ -127,6 +127,42 @@ export function clampBar(def, raw) {
 // 主題色停用條件
 const themeOff  = (s) => !s.themeEnabled;                         // 未開主題 → 全部停用
 const themeAdv  = (s) => !s.themeEnabled || s.themeMode !== 'advanced'; // 進階色僅進階模式可改
+
+/**
+ * 一個部位的全部動物設定：總開關 animal{Type}，加上定時／互動／按鈕三組
+ * （啟用、間隔、次數、延遲、儲存兩個姿勢、清除）。說明與標籤三組共用。
+ */
+function animalSettings(type, cycles, delay) {
+    const base = `animal${type}`;
+    const common = { category: 'animal', disabled: s => !s[base] };   // 部位停用時，底下的項目全部反灰
+    const out = { [base]: { label: `s_${base}`, desc: `sd_${base}`, type: 'checkbox', value: false, category: 'animal', disabled: () => false } };
+    for (const mode of ANIMAL_MODES) {
+        const id = base + mode, enable = modeEnableKey(type, mode), name = mode || 'Timer';
+        const save = n => ({
+            label: `s_${base}Save${n}`, desc: `sd_${base}Save${n}`, type: 'action', ...common,
+            actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', run: draft => saveAnimalPose(type, n, draft, mode),
+        });
+        Object.assign(out, {
+            // 定時與互動預設開：舊版只有 animal{Type} 一個開關，同時管這兩件事
+            [enable]: { label: `s_animal${name}Enable`, desc: `sd_animal${name}Enable`, type: 'checkbox', value: mode !== 'Btn', ...common },
+            [`${id}Interval`]: {
+                label: `s_${base}Interval`, desc: mode ? 'sd_animalCooldown' : `sd_${base}Interval`, type: 'bar',
+                value: mode ? 0 : 30, min: mode ? 0 : 10, max: 999, step: 1, ...common,
+            },
+            [`${id}Cycles`]: { label: `s_${base}Cycles`, desc: `sd_${base}Cycles`, type: 'bar', value: cycles, min: 1, max: MAX_CYCLES, step: 1, ...common },
+            [`${id}Delay`]: { label: `s_${base}Delay`, desc: `sd_${base}Delay`, type: 'bar', value: delay, min: MIN_DELAY, max: MAX_DELAY, step: 10, ...common },
+            [`${id}Save1`]: save(1),
+            [`${id}Save2`]: save(2),
+            [`${id}Clear`]: {
+                label: `s_${base}Clear`, desc: `sd_${base}Clear`, type: 'action', ...common,
+                actionLabel: 's_btn_clear_anim', actionDoneLabel: 's_msg_anim_cleared', run: draft => clearAnimalAnim(type, draft, mode),
+            },
+            [`${id}State1`]: { type: 'object', value: null, category: 'hidden', disabled: () => false },
+            [`${id}State2`]: { type: 'object', value: null, category: 'hidden', disabled: () => false },
+        });
+    }
+    return out;
+}
 
 /**
  * 完整設定表。key 即儲存鍵。
@@ -496,29 +532,15 @@ export const DEFAULT_FEATURE_SETTINGS = {
     },
 
     // ───────────────────────── animal 動物動畫 ─────────────────────────
-    animalEars: { label: 's_animalEars', desc: 'sd_animalEars', type: 'checkbox', value: false, category: 'animal', disabled: () => false },
-    animalEarsInterval: { label: 's_animalEarsInterval', desc: 'sd_animalEarsInterval', type: 'bar', value: 30, min: 10, max: 999, step: 1, category: 'animal', disabled: s => !s.animalEars },
-    animalEarsCycles: { label: 's_animalEarsCycles', desc: 'sd_animalEarsCycles', type: 'bar', value: 9, min: 1, max: MAX_CYCLES, step: 1, category: 'animal', disabled: s => !s.animalEars },
-    animalEarsDelay: { label: 's_animalEarsDelay', desc: 'sd_animalEarsDelay', type: 'bar', value: 150, min: MIN_DELAY, max: MAX_DELAY, step: 10, category: 'animal', disabled: s => !s.animalEars },
-    animalEarsSave1: { label: 's_animalEarsSave1', desc: 'sd_animalEarsSave1', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Ears', 1, draft) },
-    animalEarsSave2: { label: 's_animalEarsSave2', desc: 'sd_animalEarsSave2', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Ears', 2, draft) },
-    animalEarsClear: { label: 's_animalEarsClear', desc: 'sd_animalEarsClear', type: 'action', category: 'animal', actionLabel: 's_btn_clear_anim', actionDoneLabel: 's_msg_anim_cleared', disabled: () => false, run: (draft) => clearAnimalAnim('Ears', draft) },
-
-    animalTails: { label: 's_animalTails', desc: 'sd_animalTails', type: 'checkbox', value: false, category: 'animal', disabled: () => false, sectionBreakBefore: true },
-    animalTailsInterval: { label: 's_animalTailsInterval', desc: 'sd_animalTailsInterval', type: 'bar', value: 30, min: 10, max: 999, step: 1, category: 'animal', disabled: s => !s.animalTails },
-    animalTailsCycles: { label: 's_animalTailsCycles', desc: 'sd_animalTailsCycles', type: 'bar', value: 9, min: 1, max: MAX_CYCLES, step: 1, category: 'animal', disabled: s => !s.animalTails },
-    animalTailsDelay: { label: 's_animalTailsDelay', desc: 'sd_animalTailsDelay', type: 'bar', value: 200, min: MIN_DELAY, max: MAX_DELAY, step: 10, category: 'animal', disabled: s => !s.animalTails },
-    animalTailsSave1: { label: 's_animalTailsSave1', desc: 'sd_animalTailsSave1', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Tails', 1, draft) },
-    animalTailsSave2: { label: 's_animalTailsSave2', desc: 'sd_animalTailsSave2', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Tails', 2, draft) },
-    animalTailsClear: { label: 's_animalTailsClear', desc: 'sd_animalTailsClear', type: 'action', category: 'animal', actionLabel: 's_btn_clear_anim', actionDoneLabel: 's_msg_anim_cleared', disabled: () => false, run: (draft) => clearAnimalAnim('Tails', draft) },
-
-    animalWings: { label: 's_animalWings', desc: 'sd_animalWings', type: 'checkbox', value: false, category: 'animal', disabled: () => false, sectionBreakBefore: true },
-    animalWingsInterval: { label: 's_animalWingsInterval', desc: 'sd_animalWingsInterval', type: 'bar', value: 30, min: 10, max: 999, step: 1, category: 'animal', disabled: s => !s.animalWings },
-    animalWingsCycles: { label: 's_animalWingsCycles', desc: 'sd_animalWingsCycles', type: 'bar', value: 3, min: 1, max: MAX_CYCLES, step: 1, category: 'animal', disabled: s => !s.animalWings },
-    animalWingsDelay: { label: 's_animalWingsDelay', desc: 'sd_animalWingsDelay', type: 'bar', value: 500, min: MIN_DELAY, max: MAX_DELAY, step: 10, category: 'animal', disabled: s => !s.animalWings },
-    animalWingsSave1: { label: 's_animalWingsSave1', desc: 'sd_animalWingsSave1', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Wings', 1, draft) },
-    animalWingsSave2: { label: 's_animalWingsSave2', desc: 'sd_animalWingsSave2', type: 'action', category: 'animal', actionLabel: 's_btn_save_pose', actionDoneLabel: 's_msg_anim_saved', disabled: () => false, run: (draft) => saveAnimalPose('Wings', 2, draft) },
-    animalWingsClear: { label: 's_animalWingsClear', desc: 'sd_animalWingsClear', type: 'action', category: 'animal', actionLabel: 's_btn_clear_anim', actionDoneLabel: 's_msg_anim_cleared', disabled: () => false, run: (draft) => clearAnimalAnim('Wings', draft) },
+    // 聊天室按鈕位置（三個部位共用），座標比照 BCAR
+    animalBtnPosition: {
+        label: 's_animalBtnPosition', desc: 'sd_animalBtnPosition', type: 'select', value: 'tr',
+        options: ['tl', 'bl', 'tr', 'br'], optionLabels: ['so_fp_tl', 'so_fp_bl', 'so_fp_tr', 'so_fp_br'],
+        dropdown: true, category: 'animal', disabled: () => false,
+    },
+    ...animalSettings('Ears', 9, 150),
+    ...animalSettings('Tails', 9, 200),
+    ...animalSettings('Wings', 3, 500),
 
     // ───────────────────────── wardrobe 衣櫃 ─────────────────────────
     extendedWardrobe: {
@@ -715,12 +737,6 @@ export const DEFAULT_FEATURE_SETTINGS = {
     },
     
     // 動物動畫的狀態儲存 (Ears, Tails, Wings)
-    animalEarsState1: { type: 'object', value: null, category: 'hidden', disabled: () => false },
-    animalEarsState2: { type: 'object', value: null, category: 'hidden', disabled: () => false },
-    animalTailsState1: { type: 'object', value: null, category: 'hidden', disabled: () => false },
-    animalTailsState2: { type: 'object', value: null, category: 'hidden', disabled: () => false },
-    animalWingsState1: { type: 'object', value: null, category: 'hidden', disabled: () => false },
-    animalWingsState2: { type: 'object', value: null, category: 'hidden', disabled: () => false },
 };
 
 /**

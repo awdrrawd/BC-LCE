@@ -40,7 +40,7 @@ The design and timing of automatic reconnect and ChatLog protection are describe
 
 ### Animal animations (ears / tail / wings)
 
-The settings page has three tabs along the top, one each for ears, tail and wings. Every part has two poses:
+On the settings page, pick a part (ears, tail, wings) on the left. The top-left cell enables or disables the selected part (its settings are greyed out while disabled), and the tabs along the top pick the trigger: timer, reactions or button. Chat room buttons can be placed top left, bottom left, top right or bottom right (shared by all three parts, top right by default). Every trigger has two poses:
 
 1. In the game, set the item to the look you want (colour, properties, rotation, resize, layers, …), return to the LCE settings page and press "Save Resting Pose" to store it as **A**.
 2. Change the item to a second look and press "Save Wiggling / Wagging / Flapping Pose" to store it as **B**.

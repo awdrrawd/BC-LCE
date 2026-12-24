@@ -5,7 +5,9 @@ import { createHook } from '../../core/hooks.js';
 import modApi from '../../modsdk.js';
 import { sendBudget, installSendBudgetHook } from '../../core/send-budget.js';
 import { getAnimTypeFromMsg } from './triggers.js';
-import { SLOTS, ANIMAL_TYPES, fallbackCycles, clampCycles, clampDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
+import { getAnimTypeFromActivity, bcarHandlesMessage, bcarHandlesActivity } from './bcar.js';
+import { T } from '../../core/i18n.js';
+import { SLOTS, ANIMAL_TYPES, isModeEnabled, fallbackCycles, clampCycles, clampDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
 import { reportOnce } from '../../core/diagnostics.js';
 
 const hook = createHook('animal-animations');
@@ -203,13 +205,13 @@ function startRender(char, type, state1, state2, delay, cycles) {
 }
 
 // 開始本人的動畫（開關與姿勢檢查在這裡，決定的是「自己要不要搖」）
-function triggerAnimation(type, { auto = false } = {}) {
+function triggerAnimation(type, { auto = false, mode = '' } = {}) {
     const player = globalThis.Player;
     if (!player) return;
 
     // 設定檔內容也走同一套驗證，本地播放與送出的封包一致
-    const state1 = sanitizeAnimalState(getFeature(`animal${type}State1`));
-    const state2 = sanitizeAnimalState(getFeature(`animal${type}State2`));
+    const state1 = sanitizeAnimalState(getFeature(`animal${type}${mode}State1`));
+    const state2 = sanitizeAnimalState(getFeature(`animal${type}${mode}State2`));
     if (!state1 || !state2) return;
 
     const slot = SLOTS[type];
@@ -218,8 +220,8 @@ function triggerAnimation(type, { auto = false } = {}) {
     // 自動觸發：使用者脫掉的部位不要被動畫穿回去
     if (auto && !currentItem) return;
 
-    let cycles = clampCycles(getFeature(`animal${type}Cycles`), fallbackCycles(type));
-    let delay = clampDelay(getFeature(`animal${type}Delay`) || 250);
+    let cycles = clampCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type));
+    let delay = clampDelay(getFeature(`animal${type}${mode}Delay`) || 250);
 
     // Randomize cycles (+/- 1) and delay (+/- 20ms) for a more natural, less rigid feel.
     // 隨機化後再夾限一次，上限與接收端相同。
@@ -237,7 +239,7 @@ let lastTriggers = { Ears: Date.now(), Tails: Date.now(), Wings: Date.now() };
 
 /** 依目前設定啟動或停止自動觸發計時器。可重複呼叫。 */
 export function syncAutoTimer() {
-    const anyEnabled = ANIMAL_TYPES.some(type => getFeature(`animal${type}`));
+    const anyEnabled = ANIMAL_TYPES.some(type => isModeEnabled(getFeature, type, ''));
     if (anyEnabled && !autoTriggerInterval) {
         autoTriggerInterval = setInterval(checkTriggers, 1000);
     } else if (!anyEnabled && autoTriggerInterval) {
@@ -246,12 +248,68 @@ export function syncAutoTimer() {
     }
 }
 
+// 互動／按鈕的冷卻（定時的間隔由 checkTriggers 處理）
+const lastUsed = new Map();
+
+/** 互動、按鈕觸發共用：檢查總開關、子開關與冷卻。 */
+function triggerByMode(type, mode, options) {
+    if (!isModeEnabled(getFeature, type, mode)) return;
+    const key = type + mode;
+    const cooldown = (getFeature(`animal${type}${mode}Interval`) || 0) * 1000;
+    const now = Date.now();
+    if (lastUsed.has(key) && now - lastUsed.get(key) < cooldown) return;
+    lastUsed.set(key, now);
+    triggerAnimation(type, { ...options, mode });
+}
+
+/** 他人對本人做的動作（ChatRoomRegisterMessageHandler，BC 已先濾掉幽靈名單）。 */
+function onActivity(data) {
+    const player = globalThis.Player;
+    if (data?.Type !== 'Activity' || !player) return false;
+    const type = getAnimTypeFromActivity(data.Content);
+    if (!type || bcarHandlesActivity(type, data.Content)) return false;
+    const target = data.Dictionary?.find(d => d.TargetCharacter)?.TargetCharacter
+        ?? data.Dictionary?.find(d => d.Tag === 'TargetCharacter')?.MemberNumber;
+    if (target !== player.MemberNumber) return false;
+    // 別人摸頭不該把沒戴的耳朵穿回去
+    try { triggerByMode(type, 'Act', { auto: true }); }
+    catch (e) { console.warn('[LCE] animal activity trigger failed', e); }
+    return false;
+}
+
+// ───────────────────────── 聊天室按鈕 ─────────────────────────
+// 座標比照 BCAR：x 0 / 955，上方自 y 135、下方自 y 860，耳、尾、翅固定依序往下。
+// BCAR 沒有右上，取右緣與上方同高。
+export function animalButtonRect(type, position = getFeature('animalBtnPosition')) {
+    const x = position === 'tr' || position === 'br' ? 955 : 0;
+    const top = position === 'tl' || position === 'tr' ? 135 : 860;
+    return [x, top + ANIMAL_TYPES.indexOf(type) * 45, 45, 45];
+}
+
+function visibleButtons() {
+    if (globalThis.CurrentScreen !== 'ChatRoom' || globalThis.CurrentCharacter
+        || globalThis.CommonPhotoMode || globalThis.ChatRoomHideIconState >= 2) return [];
+    return ANIMAL_TYPES.filter(type => isModeEnabled(getFeature, type, 'Btn')
+        && getFeature(`animal${type}BtnState1`) && getFeature(`animal${type}BtnState2`));
+}
+
+function drawButtons() {
+    const types = visibleButtons();
+    if (!types.length || typeof DrawButton !== 'function') return;
+    const ctx = globalThis.MainCanvas?.getContext?.('2d');
+    const align = ctx?.textAlign;
+    if (ctx) ctx.textAlign = 'center';
+    try {
+        for (const type of types) DrawButton(...animalButtonRect(type), T(`animal_btn_${type}`), 'White', '', T(`animal_btn_tip_${type}`));
+    } finally { if (ctx) ctx.textAlign = align; }
+}
+
 function checkTriggers() {
     if (globalThis.CurrentScreen !== 'ChatRoom' || globalThis.CurrentCharacter !== null) return;
     
     const now = Date.now();
     for (const type of ANIMAL_TYPES) {
-        if (!getFeature(`animal${type}`)) continue;
+        if (!isModeEnabled(getFeature, type, '')) continue;
         
         const intervalMs = (getFeature(`animal${type}Interval`) || 30) * 1000;
         if (now - lastTriggers[type] > intervalMs) {
@@ -379,12 +437,31 @@ export function installAnimalAnimations() {
     hook('ChatRoomSendChat', 5, (args, next) => {
         let type = null;
         try {
-            type = getAnimTypeFromMsg(typeof ElementValue === 'function' ? ElementValue('InputChat') : '');
-            if (type && !getFeature(`animal${type}`)) type = null;
+            const message = typeof ElementValue === 'function' ? ElementValue('InputChat') : '';
+            type = getAnimTypeFromMsg(message);
+            if (type && bcarHandlesMessage(type, message)) type = null;
         } catch (e) { reportOnce('animal message type', e); type = null; }
         const result = next(args);
-        if (type) { try { triggerAnimation(type); } catch (e) { console.warn('[LCE] animal trigger failed', e); } }
+        if (type) { try { triggerByMode(type, 'Act'); } catch (e) { console.warn('[LCE] animal trigger failed', e); } }
         return result;
+    });
+
+    // 他人的動作
+    if (typeof ChatRoomRegisterMessageHandler === 'function') {
+        try { ChatRoomRegisterMessageHandler({ Description: 'LCE: 動物互動擺動', Priority: 600, Callback: onActivity }); }
+        catch (e) { reportOnce('animal activity handler', e); }
+    }
+
+    // 聊天室按鈕
+    hook('DrawProcess', 10, (args, next) => {
+        const result = next(args);
+        try { drawButtons(); } catch (e) { reportOnce('animal buttons draw', e); }
+        return result;
+    });
+    hook('ChatRoomClick', 20, (args, next) => {
+        const type = visibleButtons().find(t => MouseIn(...animalButtonRect(t)));
+        if (!type) return next(args);
+        try { triggerByMode(type, 'Btn'); } catch (e) { console.warn('[LCE] animal button failed', e); }
     });
 
     // 自動觸發的計時器只在至少一個部位開啟時才跑；全部關閉時不佔任何計時器

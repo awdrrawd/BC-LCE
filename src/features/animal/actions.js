@@ -8,6 +8,15 @@ export const ANIMAL_TYPES = Object.freeze(Object.keys(SLOTS));
 /** 次數設定壞掉時的退路：翅膀拍一輪較久，預設 3，其餘 9（與 schema 預設一致）。 */
 export const fallbackCycles = type => (type === 'Wings' ? 3 : 9);
 
+/**
+ * 三種觸發方式各有獨立的設定與姿勢。'' = 定時（沿用舊版鍵名，舊設定不必搬）、
+ * 'Act' = 互動（聊天詞與他人的動作）、'Btn' = 聊天室按鈕。
+ */
+export const ANIMAL_MODES = Object.freeze(['', 'Act', 'Btn']);
+/** 各觸發方式自己的啟用鍵；animal{Type} 是蓋在它們上面的總開關。 */
+export const modeEnableKey = (type, mode) => `animal${type}${mode || 'Timer'}`;
+export const isModeEnabled = (get, type, mode) => !!get(`animal${type}`) && !!get(modeEnableKey(type, mode));
+
 // ───────────────────────── 共用限制（發送端、隨機化後、接收端共用同一組） ─────────────────────────
 export const MAX_CYCLES = 20;   // 一個循環 = A → B → A
 export const MIN_DELAY = 100;
@@ -127,7 +136,7 @@ export function safeClone(value) {
     catch { return undefined; }
 }
 
-export function saveAnimalPose(type, stateNum, draft) {
+export function saveAnimalPose(type, stateNum, draft, mode = '') {
     const player = globalThis.Player;
     if (!player) return false;
 
@@ -145,14 +154,65 @@ export function saveAnimalPose(type, stateNum, draft) {
     const state = sanitizeAnimalState(candidate);
     if (!state) return false;
 
-    draft[`animal${type}State${stateNum}`] = state;
+    draft[`animal${type}${mode}State${stateNum}`] = state;
     return true;
 }
 
-export function clearAnimalAnim(type, draft) {
-    draft[`animal${type}State1`] = null;
-    draft[`animal${type}State2`] = null;
+export function clearAnimalAnim(type, draft, mode = '') {
+    draft[`animal${type}${mode}State1`] = null;
+    draft[`animal${type}${mode}State2`] = null;
     return true;
+}
+
+/** 把同一部位某個觸發方式的設定（不含啟用開關）複製到其他觸發方式。回傳要寫入的 patch。 */
+export function buildCopyPatch(get, type, from, targets) {
+    const patch = {};
+    for (const to of targets) {
+        if (to === from || !ANIMAL_MODES.includes(to)) continue;
+        for (const field of ['Interval', 'Cycles', 'Delay', 'State1', 'State2']) {
+            const value = get(`animal${type}${from}${field}`);
+            const copy = value && typeof value === 'object' ? safeClone(value) : value;
+            // 定時的間隔下限是 10 秒；互動／按鈕的 0（不冷卻）套過去時夾到下限
+            patch[`animal${type}${to}${field}`] = field === 'Interval' && to === '' ? Math.max(10, copy) : copy;
+        }
+    }
+    return patch;
+}
+
+// BCAR 的部位欄位前綴：earsDefault.ears1、tailsDefault.tailsColor1 …
+const BCAR_PREFIX = { Ears: 'ears', Tails: 'tails', Wings: 'wings' };
+
+/**
+ * 讀 BCAR 目前部位的設定，轉成 LCE 的 patch。BCAR 沒有存好兩個外觀時回傳 null。
+ * BCAR 的 1 = 主要（靜止）、2 = 次要（擺動），與 LCE 的 State1/2 同向。
+ * BCAR 的次數是「畫面數」，LCE 的一個循環是兩個畫面。
+ */
+export function buildBcarPatch(player, type, mode, assetExists = () => true) {
+    const settings = player?.BCAR?.bcarSettings ?? player?.ExtensionSettings?.BCAR?.bcarSettings;
+    const prefix = BCAR_PREFIX[type];
+    const source = settings?.[`${prefix}Default`];
+    if (!source) return null;
+
+    const buildState = n => {
+        const name = source[`${prefix}${n}`];
+        if (!name || !assetExists(SLOTS[type], name)) return null;
+        const raw = { Name: name, Color: source[`${prefix}Color${n}`] };
+        const property = source[`${prefix}Property${n}`];
+        const typed = source[`${prefix}State${n}`];   // 只有翅膀有
+        if (property && typeof property === 'object') raw.Property = property;
+        else if (Number.isInteger(typed)) raw.Property = { TypeRecord: { typed } };
+        return sanitizeAnimalState(safeClone(raw));
+    };
+    const state1 = buildState(1), state2 = buildState(2);
+    if (!state1 || !state2) return null;
+
+    const frames = parseInt(source[`${prefix}Count`], 10);
+    return {
+        [`animal${type}${mode}State1`]: state1,
+        [`animal${type}${mode}State2`]: state2,
+        [`animal${type}${mode}Cycles`]: clampCycles(Math.ceil(frames / 2), fallbackCycles(type)),
+        [`animal${type}${mode}Delay`]: clampDelay(parseInt(source[`${prefix}Delay`], 10)),
+    };
 }
 
 // ───────────────────────── 套用姿勢（正式播放與設定頁預覽共用） ─────────────────────────
