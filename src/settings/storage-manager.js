@@ -4,7 +4,7 @@ import { T } from '../core/i18n.js';
 
 const ROOT_ID = 'lce-storage-manager';
 const STYLE_ID = 'lce-storage-manager-style';
-const STORAGE_SIDE_W = SIDE_TAB_W * 1.3;
+const STORAGE_SIDE_W = SIDE_TAB_W * 1.43;
 const STORE_TYPES = ['extensionSettings', 'onlineSharedSettings', 'localStorage'];
 
 function storeObject(type) {
