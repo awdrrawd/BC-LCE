@@ -239,6 +239,12 @@ export function initGlobalFeatures() {
     return fSettings;
 }
 
+// 容量管理直接改寫了儲存區之後，記憶體裡的 fSettings 已經過期；
+// 再存檔會把剛套用／刪除的結果蓋回去，所以停寫該半邊直到重新載入。
+const suspended = new Set();
+/** @param {'account'|'global'} part */
+export function suspendPersistence(part) { suspended.add(part); }
+
 /**
  * 儲存設定。ui / theme 寫全域 localStorage，其餘寫 Player.ExtensionSettings。
  *
@@ -256,10 +262,10 @@ export function saveFeatureSettings() {
     // ── 全域（ui / theme）──
     const globals = {};
     for (const k of gKeys) if (k in fSettings) globals[k] = fSettings[k];
-    globalSaved = saveGlobalFeatures(globals);
+    if (!suspended.has('global')) globalSaved = saveGlobalFeatures(globals);
 
     // ── 每帳號（其餘）──
-    if (!accountSettingsLoaded || typeof Player === 'undefined' || !Player?.AccountName) {
+    if (suspended.has('account') || !accountSettingsLoaded || typeof Player === 'undefined' || !Player?.AccountName) {
         return globalSaved;
     }
     try {

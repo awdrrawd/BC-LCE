@@ -18,6 +18,7 @@ const EMPTY_PROMISE_CATCH_ALLOWED = {
     'src/features/trusted-domains.js': 1,   // promptChain 只是不讓串鏈中斷；錯誤經由回傳的 result 交給呼叫端
     'src/storage/credentials.js': 1,        // 清理交易時的次要失敗；真正的錯誤緊接著 throw
     'src/storage/databases.js': 1,          // 關閉舊連線；開啟失敗由 pending 的呼叫端收到
+    'src/storage/plugin-data.js': 4,        // 中止交易時的次要失敗；原始錯誤照樣拋給呼叫端
 };
 
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true })
