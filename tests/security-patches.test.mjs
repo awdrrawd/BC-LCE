@@ -90,14 +90,14 @@ test('vite config hashes JS chunk file names while keeping the entry name stable
 
 // ───────── pending-messages：房內其他玩家控制的 Dictionary 不能進 CSS 選擇器 ─────────
 test('pending messages only look up purely numeric nonces, never attacker-supplied selector text', async () => {
-    const rt = runtime({ mocks: { 'src/core/wce-compat.js': { shouldLceHandle: () => true } } });
+    const rt = runtime({ globals: { Player: { MemberNumber: 1 } }, mocks: { 'src/core/wce-compat.js': { shouldLceHandle: () => true } } });
     const selectors = [];
     rt.document.querySelector = selector => { selectors.push(selector); return null; };
     const { installPendingMessages } = await rt.load('src/features/chat/pending-messages.js');
     installPendingMessages();
     const chatRoomMessage = rt.hooks.get('ChatRoomMessage');
     assert.ok(chatRoomMessage, 'ChatRoomMessage hook installed');
-    const message = text => ({ Content: 'hi', Type: 'Chat', Dictionary: [{ Tag: 'lce_nonce', Text: text }] });
+    const message = text => ({ Content: 'hi', Type: 'Chat', Sender: 1, Dictionary: [{ Tag: 'lce_nonce', Text: text }] });
     for (const hostile of [
         "']", "'],#TextAreaChatLog,[x='", "1'] , body > * , [a='", '1\n2', '', 'abc', '12345678901234567', -1, { toString: () => "'],*,['" },
     ]) chatRoomMessage.call(null, [message(hostile)], () => undefined);

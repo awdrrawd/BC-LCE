@@ -67,6 +67,9 @@ let db = null;
 let noteInput = null;
 let inNotes = false;
 let noteUpdatedAt = 0;
+// 只有目前這次讀取成功後才允許儲存，避免把佔位字元或空字串寫回去蓋掉原備註。
+let noteReady = false;
+let noteRequest = 0;
 
 async function getNote(memberNumber) {
     if (typeof memberNumber !== 'number' || !Number.isFinite(memberNumber)) {
@@ -98,8 +101,11 @@ async function setNote(memberNumber, note) {
     await db.put('notes', { memberNumber, note, updatedAt });
     noteState.publish(memberNumber, Boolean(note));
     if (inNotes && InformationSheetSelection?.MemberNumber === memberNumber) {
+        noteRequest++;          // 外部寫入比進行中的讀取新
         noteInput.value = note;
+        noteInput.readOnly = false;
         noteUpdatedAt = updatedAt;
+        noteReady = true;
     }
 }
 
@@ -406,18 +412,27 @@ function showNoteInput() {
     inNotes = true;
     noteInput.classList.remove('lce-hidden');
     noteInput.value = '…';
+    noteInput.readOnly = true;
+    noteUpdatedAt = 0;
+    noteReady = false;
+    const request = ++noteRequest;
     db.get('notes', InformationSheetSelection.MemberNumber)
         .then(note => {
+            if (request !== noteRequest) return;    // 已換角色或重新開啟
             noteInput.value = isNote(note) ? (note.note || '') : '';
+            noteInput.readOnly = false;
             noteUpdatedAt = (isNote(note) && note.updatedAt) || 0;
+            noteReady = true;
         })
-        .catch((e) => { noteInput.value = ''; console.warn(LOG, '讀取備註失敗:', e); });
+        .catch((e) => { console.warn(LOG, '讀取備註失敗:', e); });
 }
 
 function hideNoteInput() {
     if (inNotes) ElementWrap(OnlineProfile.IDs.screen)?.removeAttribute('hidden');
     noteInput?.classList.add('lce-hidden');
     inNotes = false;
+    noteReady = false;
+    noteRequest++;
 }
 
 let installed = false;
@@ -525,7 +540,7 @@ export async function installPastProfiles() {
             DrawText(T('notes_title'), 910, 105, 'Black', 'Gray');
             if (noteUpdatedAt) drawTimestamp(`${T('notes_saved')} ${new Date(noteUpdatedAt).toLocaleString()}`, 100, 105, 'Black', 'Gray');
             positionElement(NOTE_ID, 36, 100, 160, 1790, 750);
-            DrawButton(...SAVE_BTN, '', 'White', 'Icons/Accept.png', TextGet('LeaveSave'));
+            DrawButton(...SAVE_BTN, '', noteReady ? 'White' : 'Gray', 'Icons/Accept.png', TextGet('LeaveSave'), !noteReady);
             DrawButton(...CANCEL_BTN, '', 'White', 'Icons/Cancel.png', TextGet('LeaveNoSave'));
             return null;   // 不呼叫 next：備註模式下不畫原本的個資頁
         }
@@ -535,6 +550,7 @@ export async function installPastProfiles() {
     hook('OnlineProfileClick', 20, (args, next) => {
         if (inNotes) {
             if (MouseIn(...SAVE_BTN)) {
+                if (!noteReady) return null;
                 setNote(InformationSheetSelection.MemberNumber, noteInput.value)
                     .catch(e => console.warn(LOG, '備註儲存失敗:', e));
                 hideNoteInput();

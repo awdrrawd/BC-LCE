@@ -75,6 +75,13 @@ function saveGlobalFeatures(obj) {
     }
 }
 
+// 本分頁最後一次讀到／寫出的全域值。存檔時只寫「本分頁改過」的鍵，
+// 否則另一個分頁剛改的主題／UI 設定會被這邊的舊快照蓋回去。
+const globalBaseline = {};
+function rememberGlobals(values) {
+    for (const k of globalKeys()) if (k in values) globalBaseline[k] = structuredClone(values[k]);
+}
+
 /** 輪詢等待條件成立。tries = Infinity 表示不設上限（等到成立為止）。 */
 function waitFor(cond, tries = 600, intervalMs = 100) {
     return new Promise((resolve) => {
@@ -166,6 +173,7 @@ export async function loadFeatureSettings() {
     }
 
     // 全域鍵蓋掉 DB 的值：同一個鍵兩邊都有時，全域才是正本
+    rememberGlobals(globals);
     for (const k of gKeys) {
         if (k in globals) settings[k] = globals[k];
     }
@@ -235,7 +243,9 @@ function migrateEnhance() {
  */
 export function initGlobalFeatures() {
     migrateEnhance();
-    Object.assign(fSettings, loadGlobalFeatureSettings());
+    const globals = loadGlobalFeatureSettings();
+    rememberGlobals(globals);
+    Object.assign(fSettings, globals);
     return fSettings;
 }
 
@@ -260,9 +270,15 @@ export function saveFeatureSettings() {
     let accountSaved = true;
 
     // ── 全域（ui / theme）──
-    const globals = {};
-    for (const k of gKeys) if (k in fSettings) globals[k] = fSettings[k];
-    if (!suspended.has('global')) globalSaved = saveGlobalFeatures(globals);
+    if (!suspended.has('global')) {
+        const stored = loadGlobalFeatures();
+        const globals = { ...stored };
+        for (const k of gKeys) {
+            if (k in fSettings && (!(k in stored) || !sameValue(fSettings[k], globalBaseline[k]))) globals[k] = fSettings[k];
+        }
+        globalSaved = saveGlobalFeatures(globals);
+        if (globalSaved) rememberGlobals(fSettings);
+    }
 
     // ── 每帳號（其餘）──
     if (suspended.has('account') || !accountSettingsLoaded || typeof Player === 'undefined' || !Player?.AccountName) {

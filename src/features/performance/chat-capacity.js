@@ -209,9 +209,8 @@ function schedulePinToBottom() {
     });
 }
 
-/** 每則新訊息進 DOM 後呼叫一次。閱讀模式下只更新計數。 */
+/** 新訊息進 DOM 且計數更新後呼叫。閱讀模式下不動作。 */
 function onMessageAppended() {
-    liveCount++;
     if (readingMode) return;
     applyLazyIncremental();
     if (pruneOn() && liveCount > hardLimit()) pruneOldest(liveCount - pruneFloor());
@@ -227,13 +226,16 @@ function startObserver() {
     resyncState();
     readingMode = false;   // 換房後聊天區是捲在底部的，不該沿用上一間的閱讀狀態
     observer = new MutationObserver(mutations => {
+        const isMessage = node => node.nodeType === Node.ELEMENT_NODE && node.classList?.contains('ChatMessage');
+        let added = 0, removed = false;
         for (const m of mutations) {
-            for (const node of m.addedNodes) {
-                if (node.nodeType !== Node.ELEMENT_NODE) continue;
-                if (!node.classList?.contains('ChatMessage')) continue;
-                onMessageAppended();
-            }
+            added += Array.from(m.addedNodes).filter(isMessage).length;
+            removed ||= Array.from(m.removedNodes ?? []).some(isMessage);
         }
+        // 手動清除、其他插件刪訊息都會讓累加的計數過大，進而多刪紀錄；有移除就照 DOM 重算。
+        if (removed) resyncState();
+        else liveCount += added;
+        if (added) onMessageAppended();
     });
     observer.observe(log, { childList: true });
     observedLog = log;

@@ -1,7 +1,8 @@
 import { byteSize, enableMomentumScroll, positionPanel } from '../core/util.js';
 import { PANEL_X, PANEL_Y, PANEL_W, PANEL_OVERLAY_H, PANEL_TAB_H, SIDE_TAB_W } from './layout.js';
 import { T } from '../core/i18n.js';
-import { LCE_EXT_KEY, SETTINGS_KEY } from '../core/constants.js';
+import { LCE_EXT_KEY, SETTINGS_KEY, ACCT_KEY, IDB_NAME } from '../core/constants.js';
+import { CORRUPT_PREFIX } from '../core/corrupt-backup.js';
 import { suspendPersistence } from '../core/feature-settings.js';
 import {
     MIN_QUERY, matchesPlugin, canListDatabases, findDatabases, exportDatabase, importDatabase, removeDatabase, validateDatabase, decodeValue,
@@ -83,14 +84,34 @@ function displayValue(value) {
     try { return JSON.stringify(value, null, 2); } catch { return String(value); }
 }
 
-function safeFilename(value) { return String(value || 'account').replace(/[^a-z0-9._-]+/giu, '_'); }
+function safeFilename(value) { return String(value || 'backup').replace(/[^a-z0-9._-]+/giu, '_'); }
+
+// 備份檔一律不含帳號資料：帳號清單、帳號資料庫（角色快照與解密金鑰）、損毀資料副本、上次登入的帳號名。
+// 只影響匯出；容量管理仍可檢視與刪除這些項目。
+const isAccountData = (source, key) => (source === 'localStorage' && (key === ACCT_KEY || key.startsWith(CORRUPT_PREFIX)))
+    || (source === 'indexedDB' && key === IDB_NAME);
+
+/** 回傳可寫入備份的值；undefined 代表整筆不匯出。 */
+function exportableValue(source, key, value) {
+    if (isAccountData(source, key)) return undefined;
+    if (source !== 'localStorage' || key !== SETTINGS_KEY) return value;
+    try {
+        const { lastAccount: _, ...rest } = JSON.parse(value);
+        return JSON.stringify(rest);
+    } catch { return undefined; }   // 讀不懂就無法確定裡面沒有帳號名
+}
+
+const notifyExcluded = () => window.alert(T('storage_backup_account_excluded'));
 
 function downloadBackup(type, selectedRows, suffix) {
     if (!selectedRows.length) return;
+    const entries = selectedRows.map(({ key, value }) => [key, exportableValue(type, key, value)])
+        .filter(([, value]) => value !== undefined);
+    if (entries.length < selectedRows.length) notifyExcluded();
+    if (!entries.length) return;
     const payload = {
         format: 'LCE storage backup', version: 2, storage: type, createdAt: new Date().toISOString(),
-        account: Player?.AccountName ?? null, memberNumber: Player?.MemberNumber ?? null,
-        data: Object.fromEntries(selectedRows.map(({ key, value }) => [key, value])),
+        data: Object.fromEntries(entries),
     };
     saveJson(payload, type, suffix);
 }
@@ -100,7 +121,7 @@ function saveJson(payload, type, suffix) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `LCE-${safeFilename(type)}-${safeFilename(Player?.AccountName)}-${safeFilename(suffix)}-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `LCE-${safeFilename(type)}-${safeFilename(suffix)}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -111,23 +132,26 @@ async function scanPlugin(query) {
     return rows;
 }
 
-// 帳號清單（加密密碼）或金鑰庫進了備份檔，拿到檔案的人就可能解出密碼
-const holdsCredentials = rows => rows.some(row => row.key === 'mpl_accounts' || row.key === 'mpl-profiles');
-
 async function backupPlugin(rows, query) {
-    if (!rows.length || (holdsCredentials(rows) && !window.confirm(T('storage_plugin_secret_confirm')))) return;
+    if (!rows.length) return;
+    let excluded = false;
     const items = [];
     // 任何一項讀不出來就整個中止，不下載缺漏的備份
     for (const row of rows) {
+        if (isAccountData(row.source, row.key)) { excluded = true; continue; }
         if (row.source === 'indexedDB') items.push({ source: row.source, key: row.key, database: await exportDatabase(row.key) });
         else {
-            const value = readValue(row.source, row.key);
-            if (value != null) items.push({ source: row.source, key: row.key, value });
+            const stored = readValue(row.source, row.key);
+            if (stored == null) continue;
+            const value = exportableValue(row.source, row.key, stored);
+            if (value === undefined) excluded = true;
+            else items.push({ source: row.source, key: row.key, value });
         }
     }
+    if (excluded) notifyExcluded();
+    if (!items.length) return;
     saveJson({
-        format: 'LCE plugin backup', version: 1, query, createdAt: new Date().toISOString(),
-        account: Player?.AccountName ?? null, memberNumber: Player?.MemberNumber ?? null, items,
+        format: 'LCE plugin backup', version: 1, query, createdAt: new Date().toISOString(), items,
     }, 'plugin', query);
 }
 

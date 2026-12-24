@@ -167,8 +167,13 @@ function bindEvents() {
         const name = document.getElementById('lce-input-name')?.value.trim();
         const pass = document.getElementById('lce-input-pass')?.value;
         if (!name || !pass) return;
-        const key = await addOrUpdateAccount(name, pass);
-        buildCarousel(key.toUpperCase()); // 重建輪盤並置中剛保存的帳號
+        try {
+            const key = await addOrUpdateAccount(name, pass);
+            buildCarousel(key.toUpperCase()); // 重建輪盤並置中剛保存的帳號
+        } catch (error) {
+            if (error?.code !== 'account_list_corrupt') throw error;
+            window.alert(T('account_list_corrupt'));
+        }
     });
 
     document.getElementById('lce-btn-reset').addEventListener('click', () => {
