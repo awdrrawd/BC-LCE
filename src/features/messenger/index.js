@@ -40,6 +40,8 @@ let sessionAccount = null;
 let sessionGeneration = 0;
 let unreadSinceOpened = 0;
 const friendMessages = new Map();
+// 每個帳號工作階段只讀一次歷史；之後以記憶體內容為準，重讀會把整段訊息再貼一次。
+let historyLoad = null;
 
 const imOn = () => shouldLceHandle('instantMessenger');
 
@@ -141,6 +143,7 @@ function ensureAccountSession() {
     if (sessionAccount === next) return sessionGeneration;
     sessionAccount = next;
     sessionGeneration++;
+    historyLoad = null;
     activeChat = -1;
     unreadSinceOpened = 0;
     friendMessages.clear();
@@ -278,8 +281,7 @@ function addMessage(friendId, sent, beep, skipHistory, createdAt) {
     if (!skipHistory) saveHistory();
 }
 
-const loadIM = () => {
-    const generation = ensureAccountSession();
+const restoreIM = (generation) => {
     const account = sessionAccount;
     return historyRepository.restore(history => {
     if (generation !== sessionGeneration || account !== sessionAccount) return;
@@ -288,6 +290,7 @@ const loadIM = () => {
         if (!Number.isFinite(friendId) || !Array.isArray(fh?.historyRaw)) continue;
         const friend = handleUnseenFriend(friendId);
         friend.historyRaw = fh.historyRaw.filter(h => h && typeof h.message === 'string');
+        friend.history.replaceChildren();   // 上次還原若中途失敗，重試時不可疊加
         for (const h of friend.historyRaw) {
             addMessage(friendId, h.authorId === Player.MemberNumber, {
                 Message: encodeMessage(h.message, h.type, h.color),
@@ -299,6 +302,17 @@ const loadIM = () => {
     }
     });
 };
+
+/** 讀取失敗（或讀到一半換帳號）時清掉快取，下次再試。 */
+function loadIM() {
+    const generation = ensureAccountSession();
+    if (historyLoad) return historyLoad;
+    const forget = () => { if (generation === sessionGeneration) historyLoad = null; };
+    return historyLoad = restoreIM(generation).then(
+        restored => { if (!restored) forget(); },
+        error => { forget(); throw error; },
+    );
+}
 
 const pendingBeeps = [];
 let flushingBeeps = null;

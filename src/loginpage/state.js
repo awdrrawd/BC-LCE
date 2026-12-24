@@ -15,10 +15,15 @@ import { DEFAULT_SETTINGS, SETTINGS_KEY } from '../core/constants.js';
 // feature-settings.js 也讀同一格，共用這份以免兩邊的解析邏輯日後各改各的。
 export { readRoot } from '../core/settings-root.js';
 
+// 本分頁最後一次讀到／寫出的值，存檔時用來分辨哪些欄位是本分頁改的。
+let baseline = {};
+
 export function loadSettings() {
     const root = readRoot();
     delete root.features;   // 那是 feature-settings.js 的地盤，S.settings 不該持有它
-    return Object.assign({}, DEFAULT_SETTINGS, root);
+    const settings = Object.assign({}, DEFAULT_SETTINGS, root);
+    baseline = { ...settings };
+    return settings;
 }
 
 /**
@@ -32,7 +37,12 @@ export function loadSettings() {
  */
 export function saveSettings() {
     const root = readRoot();
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...root, ...S.settings }));
+    // 只寫本分頁改過的欄位（以及儲存區缺少的預設欄位），不蓋掉另一個分頁剛改的值。
+    for (const [key, value] of Object.entries(S.settings)) {
+        if (value !== baseline[key] || (key in DEFAULT_SETTINGS && !(key in root))) root[key] = value;
+    }
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(root));
+    baseline = { ...S.settings };
 }
 
 export function reloadSettings() {

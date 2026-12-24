@@ -130,6 +130,23 @@ function stripOverridesForServer(appearance) {
     return appearance;
 }
 
+/** 把存在 ExtensionSettings 的 override 貼回自己身上的物品。回傳是否有任何變動。 */
+function restoreOverrides(C) {
+    if (wceOwnsLayeringHide()) return false;
+    if (!C?.IsPlayer?.() || !Array.isArray(C.Appearance) || typeof LZString === 'undefined') return false;
+    let updated = false;
+    const overrides = parseJSON(LZString.decompressFromUTF16(Player.ExtensionSettings?.[OVERRIDE_KEY] || ''), 'layering overrides parse');
+    for (const [Group, Hide] of Object.entries(overrides?.Hide || {})) {
+        const item = InventoryGet(C, Group);
+        if (item && !Array.isArray(item.Property?.[HIDE_PROP])) {
+            item.Property ??= {};
+            item.Property[HIDE_PROP] = Hide;
+            updated = true;
+        }
+    }
+    return updated;
+}
+
 export function installLayeringHide() {
     if (installed) return;
     installed = true;
@@ -312,24 +329,21 @@ export function installLayeringHide() {
     hook('ServerAppearanceLoadFromBundle', 5, (args, next) => {
         const ret = next(args);
         try {
-            if (wceOwnsLayeringHide()) return ret;
             const [C] = args;
-            if (C?.IsPlayer?.() && Array.isArray(C.Appearance) && typeof LZString !== 'undefined') {
-                let updated = false;
-                const overrides = parseJSON(LZString.decompressFromUTF16(Player.ExtensionSettings?.[OVERRIDE_KEY] || ''), 'layering overrides parse');
-                for (const [Group, Hide] of Object.entries(overrides?.Hide || {})) {
-                    const item = InventoryGet(C, Group);
-                    if (item && !Array.isArray(item.Property?.[HIDE_PROP])) {
-                        item.Property ??= {};
-                        item.Property[HIDE_PROP] = Hide;
-                        updated = true;
-                    }
-                }
-                if (updated && typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(C);
-            }
+            if (restoreOverrides(C) && typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(C);
         } catch (e) { console.warn(LOG, 'layeringHide 外觀載入還原失敗:', e); }
         return ret;
     });
+
+    // BC 登入時先套外觀、之後才指派 ExtensionSettings，而本模組又是登入後才安裝，上面的 hook
+    // 接不到那一次。這裡補套一次，否則下一次送出外觀時會用空清單蓋掉已存的設定。
+    try {
+        if (typeof Player !== 'undefined' && restoreOverrides(Player)) {
+            if (typeof CharacterRefresh === 'function') CharacterRefresh(Player, false, false);
+            if (typeof ChatRoomCharacterUpdate === 'function'
+                && typeof ServerPlayerIsInChatRoom === 'function' && ServerPlayerIsInChatRoom()) ChatRoomCharacterUpdate(Player);
+        }
+    } catch (e) { console.warn(LOG, 'layeringHide 登入還原失敗:', e); }
 
     // 有人進房 / 離開偏好設定時，若自己身上有 override 就重送一次外觀，確保對方看得到效果（同 WCE）
     hook('ChatRoomSyncMemberJoin', 1, (args, next) => {

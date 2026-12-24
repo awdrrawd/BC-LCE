@@ -55,7 +55,9 @@ export function installPendingMessages() {
     hook('ChatRoomMessage', 0, (args, next) => {
         const ret = next(args);
         try {
-            if (shouldLceHandle('pendingMessages') && args?.length && isChatMessage(args[0]) && Array.isArray(args[0].Dictionary)) {
+            if (shouldLceHandle('pendingMessages') && args?.length && isChatMessage(args[0]) && Array.isArray(args[0].Dictionary)
+                // 其他 LCE 使用者的訊息也帶 lce_nonce，且編號可能相同：只認自己送出的回聲。
+                && args[0].Sender === Player?.MemberNumber) {
                 const tag = args[0].Dictionary.find?.(d => d.Tag === 'lce_nonce');
                 // Dictionary 由房內任何玩家送出、伺服器原樣轉發，tag.Text 不可信。
                 // 不能直接插進 CSS 選擇器（可用 `'],#id,[x='` 之類內容移除任意 DOM 元素），
