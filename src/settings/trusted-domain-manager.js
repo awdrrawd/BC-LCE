@@ -13,15 +13,16 @@ function injectStyle() {
 #${ROOT_ID}{position:absolute;z-index:100;display:flex;flex-direction:column;overflow:hidden;background:var(--lce-main,#202124);color:var(--lce-text,#f2f2f2);border:2px solid var(--lce-accent,#8ab4f8);border-radius:18px;box-shadow:0 24px 80px #000b;font:16px Arial,sans-serif}
 #${ROOT_ID} *{box-sizing:border-box}
 .lce-domain-toolbar,.lce-domain-list{padding-inline:24px}
-.lce-domain-toolbar{display:flex;flex:none;gap:12px;padding-block:16px;background:#ffffff0a;border-bottom:1px solid #ffffff1f}
+.lce-domain-toolbar{display:flex;flex:none;gap:12px;padding-block:16px;background:#ffffff0a;border-bottom:1px solid #ffffff1f;padding-right:35px}
 .lce-domain-input{flex:1;min-width:0;height:44px;padding:0 16px;border:1px solid #ffffff35;border-radius:10px;background:#0004;color:inherit;font:inherit}
 .lce-domain-input:focus{outline:none;border-color:var(--lce-accent,#8ab4f8);box-shadow:0 0 0 1px var(--lce-accent,#8ab4f8)}
 .lce-domain-input[aria-invalid="true"]{border-color:#ff8a80;box-shadow:0 0 0 1px #ff8a80}
 .lce-domain-btn{flex:none;border:1px solid transparent;border-radius:10px;cursor:pointer;font:inherit;font-weight:700}
 .lce-domain-btn:hover{filter:brightness(1.2)}
 .lce-domain-btn:focus-visible{outline:2px solid var(--lce-accent,#8ab4f8);outline-offset:2px}
-.lce-domain-add{min-width:120px;height:44px;padding:0 24px;background:var(--lce-accent,#4d86c6);color:#fff}
-.lce-domain-delete{min-width:80px;height:32px;padding:0 14px;border-color:#d84b4b;background:transparent;color:inherit}
+.lce-domain-add,.lce-domain-delete{width:104px;padding:0 6px}
+.lce-domain-add{height:44px;background:var(--lce-accent,#4d86c6);color:#fff}
+.lce-domain-delete{height:32px;border-color:#d84b4b;background:transparent;color:inherit}
 .lce-domain-delete:hover{background:#d84b4b;color:#fff;filter:none}
 .lce-domain-list{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;overflow:auto;touch-action:pan-x;padding-block:16px;cursor:grab}
 .lce-domain-list.lce-drag-scrolling{cursor:grabbing;user-select:none}

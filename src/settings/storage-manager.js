@@ -1,11 +1,19 @@
 import { byteSize, enableMomentumScroll, positionPanel } from '../core/util.js';
 import { PANEL_X, PANEL_Y, PANEL_W, PANEL_OVERLAY_H, PANEL_TAB_H, SIDE_TAB_W } from './layout.js';
 import { T } from '../core/i18n.js';
+import { LCE_EXT_KEY, SETTINGS_KEY } from '../core/constants.js';
+import { suspendPersistence } from '../core/feature-settings.js';
+import {
+    MIN_QUERY, matchesPlugin, canListDatabases, findDatabases, exportDatabase, importDatabase, removeDatabase, validateDatabase, decodeValue,
+} from '../storage/plugin-data.js';
 
 const ROOT_ID = 'lce-storage-manager';
 const STYLE_ID = 'lce-storage-manager-style';
 const STORAGE_SIDE_W = SIDE_TAB_W * 1.43;
 const STORE_TYPES = ['extensionSettings', 'onlineSharedSettings', 'localStorage'];
+const PLUGIN_TAB = 'pluginSearch';
+const SOURCES = [...STORE_TYPES, 'indexedDB'];
+const rowId = row => `${row.source}\u0000${row.key}`;
 
 function storeObject(type) {
     if (type === 'extensionSettings') return (typeof Player !== 'undefined' && Player?.ExtensionSettings) || null;
@@ -38,17 +46,24 @@ function syncStore(type, key) {
     }
 }
 
+function guardOwnSettings(type, key) {
+    if (type === 'extensionSettings' && key === LCE_EXT_KEY) suspendPersistence('account');
+    if (type === 'localStorage' && key === SETTINGS_KEY) suspendPersistence('global');
+}
+
 function writeValue(type, key, value) {
     const store = storeObject(type);
     if (!store) throw new Error(`${type} is unavailable`);
     if (type === 'localStorage') store.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
     else store[key] = value;
+    guardOwnSettings(type, key);
     syncStore(type, key);
 }
 
 function deleteValue(type, key) {
     const store = storeObject(type);
     if (!store) return;
+    guardOwnSettings(type, key);
     if (type === 'localStorage') { store.removeItem(key); return; }
     if (!(key in store)) return;
     if (type === 'extensionSettings') { store[key] = null; syncStore(type, key); }
@@ -77,6 +92,10 @@ function downloadBackup(type, selectedRows, suffix) {
         account: Player?.AccountName ?? null, memberNumber: Player?.MemberNumber ?? null,
         data: Object.fromEntries(selectedRows.map(({ key, value }) => [key, value])),
     };
+    saveJson(payload, type, suffix);
+}
+
+function saveJson(payload, type, suffix) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -86,8 +105,77 @@ function downloadBackup(type, selectedRows, suffix) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function scanPlugin(query) {
+    const rows = STORE_TYPES.flatMap(source => storeRows(source).filter(row => matchesPlugin(row.key, query)).map(row => ({ ...row, source })));
+    for (const { name, records } of await findDatabases(query)) rows.push({ source: 'indexedDB', key: name, records });
+    return rows;
+}
+
+// 帳號清單（加密密碼）或金鑰庫進了備份檔，拿到檔案的人就可能解出密碼
+const holdsCredentials = rows => rows.some(row => row.key === 'mpl_accounts' || row.key === 'mpl-profiles');
+
+async function backupPlugin(rows, query) {
+    if (!rows.length || (holdsCredentials(rows) && !window.confirm(T('storage_plugin_secret_confirm')))) return;
+    const items = [];
+    // 任何一項讀不出來就整個中止，不下載缺漏的備份
+    for (const row of rows) {
+        if (row.source === 'indexedDB') items.push({ source: row.source, key: row.key, database: await exportDatabase(row.key) });
+        else {
+            const value = readValue(row.source, row.key);
+            if (value != null) items.push({ source: row.source, key: row.key, value });
+        }
+    }
+    saveJson({
+        format: 'LCE plugin backup', version: 1, query, createdAt: new Date().toISOString(),
+        account: Player?.AccountName ?? null, memberNumber: Player?.MemberNumber ?? null, items,
+    }, 'plugin', query);
+}
+
+function parsePluginBackup(parsed) {
+    const blockedKeys = new Set(['__proto__', 'prototype', 'constructor']);
+    if (parsed.version !== 1 || !Array.isArray(parsed.items) || !parsed.items.length) throw new TypeError('Invalid plugin backup');
+    const rows = parsed.items.map(item => {
+        if (!item || !SOURCES.includes(item.source) || typeof item.key !== 'string' || !item.key || blockedKeys.has(item.key)) throw new TypeError('Invalid plugin backup entry');
+        if (item.source !== 'indexedDB') {
+            if (item.value === undefined) throw new TypeError('Invalid plugin backup entry');
+            return { source: item.source, key: item.key, value: item.value };
+        }
+        validateDatabase(item.database);
+        if (item.database.name !== item.key) throw new TypeError('Invalid plugin backup entry');
+        // 寫入前先整份解碼一次，壞檔在這裡就擋下
+        for (const store of item.database.stores) store.records.forEach(decodeValue);
+        return { source: item.source, key: item.key, database: item.database };
+    });
+    return { type: PLUGIN_TAB, query: String(parsed.query ?? ''), account: parsed.account ?? null, rows };
+}
+
+/** 逐項套用／刪除；單項失敗不擋其他項，最後回報。 */
+async function runPluginItems(rows, action) {
+    const failed = [];
+    let pending = 0;
+    // IndexedDB 最可能失敗，排最前面
+    for (const row of [...rows].sort((a, b) => Number(b.source === 'indexedDB') - Number(a.source === 'indexedDB'))) {
+        try {
+            if (row.source === 'indexedDB') {
+                if (action === 'apply') await importDatabase(row.database);
+                else if (await removeDatabase(row.key) === 'pending') pending++;
+            } else if (action === 'apply') writeValue(row.source, row.key, row.value);
+            else deleteValue(row.source, row.key);
+        } catch (error) {
+            console.warn(`[LCE] Plugin ${action} failed:`, row.source, row.key, error);
+            failed.push(`${row.source} / ${row.key}: ${error?.message ?? error}`);
+        }
+    }
+    const lines = [T('storage_plugin_done').replace('{ok}', String(rows.length - failed.length)).replace('{fail}', String(failed.length))];
+    if (failed.length) lines.push(...failed);
+    if (pending) lines.push(T('storage_plugin_pending'));
+    lines.push(T('storage_plugin_reload'));
+    window.alert(lines.join('\n'));
+}
+
 function parseBackup(text) {
     const parsed = JSON.parse(text);
+    if (parsed?.format === 'LCE plugin backup') return parsePluginBackup(parsed);
     let type;
     let data;
     if (parsed?.format === 'LCE storage backup' && parsed.version === 2 && STORE_TYPES.includes(parsed.storage)) {
@@ -121,6 +209,17 @@ function fitButtonText(root) {
     });
 }
 
+const REFRESH_PATH = 'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z';
+
+function svgIcon(pathData) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 256 256'); svg.setAttribute('width', '22'); svg.setAttribute('height', '22');
+    svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path'); path.setAttribute('d', pathData);
+    svg.appendChild(path); return svg;
+}
+
 function checkbox(checked, onChange, label) {
     const input = document.createElement('input');
     input.type = 'checkbox'; input.checked = checked;
@@ -134,9 +233,10 @@ function injectStyle() {
     style.textContent = `
 #${ROOT_ID}{position:absolute;z-index:100;display:flex;overflow:hidden;background:var(--lce-main,#202124);color:var(--lce-text,#f2f2f2);border:2px solid var(--lce-accent,#8ab4f8);border-radius:18px;box-shadow:0 24px 80px #000b;font:16px Arial,sans-serif}
 #${ROOT_ID} *{box-sizing:border-box}.lce-storage-side{display:flex;flex-direction:column;flex:none;width:calc(${STORAGE_SIDE_W} * var(--lce-u,.5px));border-right:1px solid #ffffff2e}.lce-storage-main{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}.lce-storage-title{display:flex;flex:1;flex-direction:column;min-height:0;overflow-y:auto}.lce-storage-tab{display:flex;flex:none;align-items:center;min-height:calc(${PANEL_TAB_H} * var(--lce-u,.5px));padding:4px 10px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;overflow-wrap:anywhere;cursor:pointer}.lce-storage-tab:hover{background:#ffffff14}.lce-storage-tab.active{background:var(--lce-accent,#3d5a80)}.lce-storage-summary{display:grid;gap:4px;padding:12px 10px;border-top:1px solid #ffffff2e}.lce-storage-stat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.lce-storage-stat>span:first-child{opacity:.75}
-.lce-storage-toolbar{display:flex;gap:10px;padding:14px 24px;background:#ffffff0a}.lce-storage-search{flex:1;min-width:120px;padding:10px 14px;border:1px solid #ffffff35;border-radius:10px;background:#0004;color:inherit;font:inherit}
+.lce-storage-toolbar{display:flex;gap:10px;padding:14px 24px;background:#ffffff0a}.lce-storage-search-box{position:relative;display:flex;flex:1;min-width:120px}.lce-storage-search::-webkit-search-cancel-button{display:none}.lce-storage-clear{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer;opacity:.65}.lce-storage-clear:hover{opacity:1;background:#ffffff20}.lce-storage-clear[hidden]{display:none}.lce-storage-toolbar .lce-storage-refresh{display:flex;flex:none;align-items:center;justify-content:center;width:44px;padding:0}.lce-storage-search{flex:1;min-width:0;padding:10px 42px 10px 14px;border:1px solid #ffffff35;border-radius:10px;background:#0004;color:inherit;font:inherit}
 .lce-storage-list{overflow:auto;touch-action:pan-x;padding:0 24px 24px;cursor:grab}.lce-storage-list.lce-drag-scrolling{cursor:grabbing;user-select:none}.lce-storage-columns,.lce-storage-row{display:grid;grid-template-columns:20px minmax(180px,1fr) 100px 156px;gap:8px;align-items:center}.lce-storage-columns{position:sticky;top:0;z-index:2;padding:8px 16px;background:var(--lce-main,#202124);border-bottom:1px solid #ffffff2e;font-weight:700}.lce-storage-select-all{display:flex;align-items:center}.lce-storage-sort{width:max-content;padding:4px 8px;border:1px solid #ffffff24;border-radius:7px;background:#ffffff0d;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-align:left}.lce-storage-sort:hover{border-color:var(--lce-accent,#8ab4f8);color:var(--lce-accent,#8ab4f8)}.lce-storage-sort-size{justify-self:end;text-align:right}.lce-storage-batch{display:flex;align-items:center;justify-content:flex-end;gap:8px}.lce-storage-row{height:40px;padding:4px 16px;margin:8px 0;background:#ffffff0d;border:1px solid #ffffff18;border-radius:12px}.lce-storage-row.lce-storage-row-confirming{height:auto}.lce-storage-row>input,.lce-storage-columns input,.lce-storage-import-row input{width:18px;height:18px;margin:0;accent-color:var(--lce-accent,#8ab4f8)}
 .lce-storage-key{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.lce-storage-size{opacity:.72;text-align:right}.lce-storage-actions{display:flex;justify-content:flex-end;gap:8px}.lce-storage-actions>.lce-storage-btn{flex:0 1 72px}.lce-storage-batch>.lce-storage-btn{flex:1 1 0}.lce-storage-btn{min-width:0;min-height:30px;padding:5px 8px;border:0;border-radius:8px;cursor:pointer;background:#ffffff20;color:inherit;font-size:14px;font-weight:650;line-height:20px;white-space:nowrap}.lce-storage-btn:hover{filter:brightness(1.2)}.lce-storage-btn:disabled{cursor:not-allowed;opacity:.4;filter:none}.lce-storage-danger{background:#d84b4b;color:#fff}.lce-storage-confirm{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:4px;color:#ffb4ab}.lce-storage-empty{text-align:center;padding:60px;opacity:.7}
+.lce-storage-group{display:flex;align-items:center;gap:8px;margin:16px 0 0;padding:0 16px;font-weight:700}.lce-storage-group input{width:18px;height:18px;margin:0;accent-color:var(--lce-accent,#8ab4f8)}
 .lce-storage-modal-backdrop{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:28px;background:#000b}.lce-storage-modal{display:flex;max-height:100%;width:min(1500px,100%);flex-direction:column;overflow:hidden;border:1px solid var(--lce-accent,#8ab4f8);border-radius:14px;background:var(--lce-main,#202124);box-shadow:0 20px 60px #000}.lce-storage-modal-head{padding:16px 20px;border-bottom:1px solid #ffffff2e;font-size:1.2rem;font-weight:700}.lce-storage-import-list{overflow:auto;padding:10px 18px}.lce-storage-import-columns,.lce-storage-import-row{display:grid;grid-template-columns:56px minmax(150px,.7fr) minmax(220px,1fr) minmax(220px,1fr);gap:10px;align-items:start}.lce-storage-import-columns{position:sticky;top:-10px;z-index:1;padding:10px;background:var(--lce-main,#202124);font-weight:700}.lce-storage-import-row{padding:10px;border-top:1px solid #ffffff18}.lce-storage-import-value{max-height:110px;overflow:auto;margin:0;padding:8px;border-radius:7px;background:#0005;white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,Consolas,monospace}.lce-storage-modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #ffffff2e}.lce-storage-modal-actions span{margin-right:auto;opacity:.8}
 @media(max-width:800px){#${ROOT_ID}{flex-direction:column}.lce-storage-side{width:auto;border-right:0;border-bottom:1px solid #ffffff2e}.lce-storage-title{flex-direction:row;overflow-x:auto}.lce-storage-summary{display:flex;gap:16px;padding:6px 10px}.lce-storage-toolbar{flex-wrap:wrap}.lce-storage-columns,.lce-storage-row{grid-template-columns:20px 1fr auto}.lce-storage-columns>:nth-child(3),.lce-storage-size{display:none}.lce-storage-columns>:nth-child(4),.lce-storage-actions{grid-column:2/-1}.lce-storage-import-columns,.lce-storage-import-row{grid-template-columns:36px 1fr}.lce-storage-import-columns>:nth-child(n+3),.lce-storage-import-value{grid-column:2}.lce-storage-import-columns>:nth-child(n+3){display:none}}
 `;
@@ -172,18 +272,124 @@ export function openStorageManager() {
 
     const renderTabs = () => {
         tabs.replaceChildren();
-        for (const type of STORE_TYPES) {
+        for (const type of [...STORE_TYPES, PLUGIN_TAB]) {
             // 長名稱只在大小寫交界處換行（ExtensionSettings → Extension / Settings）
             const tab = button(T(`storage_tab_${type}`).replace(/([a-z])(?=[A-Z])/g, '$1\u200b'), `lce-storage-tab${type === activeType ? ' active' : ''}`, () => {
                 if (type === activeType) return;
-                activeType = type; selected.clear(); search.value = ''; renderTabs(); render();
+                activeType = type; selected.clear(); search.value = ''; renderTabs();
+                search.placeholder = T(type === PLUGIN_TAB ? 'storage_plugin_search' : 'storage_search'); refresh();
             });
             tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', String(type === activeType)); tabs.appendChild(tab);
         }
     };
     const selectedRows = () => storeRows(activeType).filter(row => selected.has(row.key));
 
+    let pluginRows = [];
+    let scanToken = 0;
+    let scanning = false;
+    let busy = false;
+    let searchTimer = 0;
+
+    const rescan = async () => {
+        clearTimeout(searchTimer);
+        const token = ++scanToken;
+        const query = search.value.trim();
+        scanning = true; pluginRows = []; render();
+        let rows = [];
+        try { rows = await scanPlugin(query); }
+        catch (error) { console.warn('[LCE] Plugin scan failed:', error); }
+        // 使用者已經改了關鍵字或換分頁：丟掉過期結果
+        if (token !== scanToken || !root.isConnected) return;
+        scanning = false; pluginRows = rows;
+        const ids = new Set(rows.map(rowId));
+        for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
+        render();
+    };
+    const refresh = () => { if (activeType === PLUGIN_TAB) rescan(); else render(); };
+
+    const exclusive = async work => {
+        if (busy) return;
+        busy = true;
+        try { await work(); }
+        catch (error) { console.warn('[LCE] Plugin operation failed:', error); window.alert(`${T('storage_plugin_failed')}\n${error?.message ?? error}`); }
+        finally { busy = false; }
+    };
+    const backupRows = rows => exclusive(() => backupPlugin(rows, search.value.trim()));
+    const deleteRows = rows => exclusive(async () => {
+        if (!rows.length) return;
+        const names = rows.slice(0, 15).map(row => `${row.source} / ${row.key}`);
+        if (rows.length > names.length) names.push('…');
+        if (!window.confirm(`${T('storage_delete_selected_confirm').replace('{count}', String(rows.length))}\n\n${names.join('\n')}`)) return;
+        await runPluginItems(rows, 'delete');
+        selected.clear(); await rescan();
+    });
+
+    const selectBox = (rows, label) => checkbox(rows.length > 0 && rows.every(row => selected.has(rowId(row))), checked => {
+        for (const row of rows) checked ? selected.add(rowId(row)) : selected.delete(rowId(row)); render();
+    }, label);
+
+    const renderPlugin = () => {
+        const size = pluginRows.reduce((sum, row) => sum + (row.size || 0), 0);
+        renderSummary(pluginRows.length, size);
+        list.replaceChildren();
+        const columns = document.createElement('div'); columns.className = 'lce-storage-columns';
+        const nameHead = document.createElement('span'); nameHead.textContent = T('storage_column_name');
+        const sizeHead = document.createElement('span'); sizeHead.className = 'lce-storage-sort-size'; sizeHead.textContent = T('storage_column_size');
+        const chosen = () => pluginRows.filter(row => selected.has(rowId(row)));
+        const batch = document.createElement('div'); batch.className = 'lce-storage-batch';
+        const backupSelected = button(T('storage_backup_selected'), 'lce-storage-btn', () => backupRows(chosen()));
+        const deleteSelected = button(T('storage_delete_selected'), 'lce-storage-btn lce-storage-danger', () => deleteRows(chosen()));
+        backupSelected.disabled = selected.size === 0; deleteSelected.disabled = selected.size === 0;
+        batch.append(backupSelected, deleteSelected);
+        const selectAll = document.createElement('label'); selectAll.className = 'lce-storage-select-all';
+        selectAll.append(selectBox(pluginRows, T('storage_select_all')));
+        columns.append(selectAll, nameHead, sizeHead, batch); list.appendChild(columns);
+        const query = search.value.trim();
+        if (!pluginRows.length) {
+            const empty = document.createElement('div'); empty.className = 'lce-storage-empty';
+            empty.textContent = T(scanning ? 'storage_plugin_searching' : query.length < MIN_QUERY ? 'storage_plugin_hint' : 'storage_empty_generic');
+            list.appendChild(empty);
+        }
+        for (const source of SOURCES) {
+            const rows = pluginRows.filter(row => row.source === source);
+            if (!pluginRows.length) break;
+            const group = document.createElement('label'); group.className = 'lce-storage-group';
+            const title = document.createElement('span');
+            title.textContent = `${source === 'indexedDB' ? 'IndexedDB' : T(`storage_tab_${source}`)} (${rows.length})`;
+            if (source === 'indexedDB' && !canListDatabases()) title.textContent = `IndexedDB — ${T('storage_plugin_idb_unsupported')}`;
+            group.append(selectBox(rows, title.textContent), title); list.appendChild(group);
+            for (const row of rows) {
+                const card = document.createElement('article'); card.className = 'lce-storage-row';
+                const key = document.createElement('div'); key.className = 'lce-storage-key'; key.textContent = row.key;
+                const info = document.createElement('div'); info.className = 'lce-storage-size';
+                info.textContent = row.source !== 'indexedDB' ? formatBytes(row.size)
+                    : row.records === null ? '?' : T('storage_plugin_records').replace('{count}', String(row.records));
+                const actions = document.createElement('div'); actions.className = 'lce-storage-actions';
+                actions.append(button(T('storage_backup'), 'lce-storage-btn', () => backupRows([row])),
+                    button(T('storage_delete'), 'lce-storage-btn lce-storage-danger', () => deleteRows([row])));
+                card.append(selectBox([row], row.key), key, info, actions); list.appendChild(card);
+            }
+        }
+        fitButtonText(root);
+    };
+
+    const renderSummary = (count, size) => {
+        summary.replaceChildren(...[['storage_stat_count', String(count)], ['storage_stat_size', formatBytes(size)]].map(([label, value]) => {
+            const stat = document.createElement('div'); stat.className = 'lce-storage-stat';
+            const name = document.createElement('span'); name.textContent = T(label);
+            const number = document.createElement('span'); number.textContent = value;
+            stat.append(name, number); return stat;
+        }));
+    };
+
+    const clearSearch = button('×', 'lce-storage-clear', () => {
+        search.value = ''; search.dispatchEvent(new Event('input')); search.focus();
+    });
+    clearSearch.setAttribute('aria-label', T('storage_search_clear')); clearSearch.title = T('storage_search_clear');
+
     const render = () => {
+        clearSearch.hidden = !search.value;
+        if (activeType === PLUGIN_TAB) { renderPlugin(); return; }
         const allRows = storeRows(activeType);
         const query = search.value.trim().toLocaleLowerCase();
         const filtered = query ? allRows.filter(row => row.key.toLocaleLowerCase().includes(query)) : allRows;
@@ -194,12 +400,7 @@ export function openStorageManager() {
             return compared * sortDirection;
         });
         const total = allRows.reduce((sum, row) => sum + row.size, 0);
-        summary.replaceChildren(...[['storage_stat_count', String(allRows.length)], ['storage_stat_size', formatBytes(total)]].map(([label, value]) => {
-            const stat = document.createElement('div'); stat.className = 'lce-storage-stat';
-            const name = document.createElement('span'); name.textContent = T(label);
-            const number = document.createElement('span'); number.textContent = value;
-            stat.append(name, number); return stat;
-        }));
+        renderSummary(allRows.length, total);
         for (const key of [...selected]) if (!allRows.some(row => row.key === key)) selected.delete(key);
         list.replaceChildren();
         const columns = document.createElement('div'); columns.className = 'lce-storage-columns';
@@ -253,8 +454,13 @@ export function openStorageManager() {
     };
 
     const showImportDialog = parsed => {
-        activeType = parsed.type; selected.clear(); renderTabs(); render();
-        const chosen = new Set();
+        const isPlugin = parsed.type === PLUGIN_TAB;
+        activeType = parsed.type; selected.clear(); renderTabs();
+        if (isPlugin) search.value = parsed.query;
+        search.placeholder = T(isPlugin ? 'storage_plugin_search' : 'storage_search'); refresh();
+        const idOf = row => isPlugin ? rowId(row) : row.key;
+        // 插件備份是「整組套用」，預設全選
+        const chosen = new Set(isPlugin ? parsed.rows.map(idOf) : []);
         const backdrop = document.createElement('div'); backdrop.className = 'lce-storage-modal-backdrop';
         const modal = document.createElement('section'); modal.className = 'lce-storage-modal';
         const modalHead = document.createElement('div'); modalHead.className = 'lce-storage-modal-head'; modalHead.textContent = T('storage_import_review');
@@ -267,8 +473,14 @@ export function openStorageManager() {
         const actions = document.createElement('div'); actions.className = 'lce-storage-modal-actions';
         const count = document.createElement('span');
         const importButton = button(T('storage_import_now'), 'lce-storage-btn', () => {
-            const picked = parsed.rows.filter(row => chosen.has(row.key));
+            const picked = parsed.rows.filter(row => chosen.has(idOf(row)));
             if (!picked.length) return;
+            if (isPlugin) {
+                if (parsed.account !== (Player?.AccountName ?? null) && !window.confirm(T('storage_plugin_account_confirm').replace('{account}', String(parsed.account)))) return;
+                backdrop.remove();
+                exclusive(async () => { await runPluginItems(picked, 'apply'); await rescan(); });
+                return;
+            }
             try {
                 for (const row of picked) writeValue(parsed.type, row.key, row.value);
                 backdrop.remove(); render();
@@ -281,26 +493,44 @@ export function openStorageManager() {
         };
         for (const row of parsed.rows) {
             const line = document.createElement('div'); line.className = 'lce-storage-import-row';
-            line.appendChild(checkbox(false, checked => { checked ? chosen.add(row.key) : chosen.delete(row.key); refreshCount(); }, row.key));
-            const name = document.createElement('div'); name.className = 'lce-storage-key'; name.textContent = row.key;
-            const current = document.createElement('pre'); current.className = 'lce-storage-import-value'; current.textContent = displayValue(readValue(parsed.type, row.key));
-            const replacement = document.createElement('pre'); replacement.className = 'lce-storage-import-value'; replacement.textContent = displayValue(row.value);
+            const source = isPlugin ? row.source : parsed.type;
+            line.appendChild(checkbox(chosen.has(idOf(row)), checked => { checked ? chosen.add(idOf(row)) : chosen.delete(idOf(row)); refreshCount(); }, row.key));
+            const name = document.createElement('div'); name.className = 'lce-storage-key'; name.textContent = isPlugin ? `${source} / ${row.key}` : row.key;
+            const current = document.createElement('pre'); current.className = 'lce-storage-import-value';
+            const replacement = document.createElement('pre'); replacement.className = 'lce-storage-import-value';
+            if (source === 'indexedDB') {
+                current.textContent = T('storage_plugin_idb_merge');
+                replacement.textContent = row.database.stores.map(store => `${store.name}: ${T('storage_plugin_records').replace('{count}', String(store.records.length))}`).join('\n');
+            } else {
+                current.textContent = displayValue(readValue(source, row.key));
+                replacement.textContent = displayValue(row.value);
+            }
             line.append(name, current, replacement); importList.appendChild(line);
         }
         actions.append(count, button(T('storage_cancel'), 'lce-storage-btn', () => backdrop.remove()), importButton);
         modal.append(modalHead, importList, actions); backdrop.appendChild(modal); root.appendChild(backdrop); refreshCount();
     };
 
-    toolbar.append(search,
-        button(T('storage_backup_all'), 'lce-storage-btn', () => downloadBackup(activeType, storeRows(activeType), 'all')),
+    const searchBox = document.createElement('div'); searchBox.className = 'lce-storage-search-box';
+    searchBox.append(search, clearSearch);
+    const refreshButton = button('', 'lce-storage-btn lce-storage-refresh', refresh);
+    refreshButton.setAttribute('aria-label', T('storage_refresh')); refreshButton.title = T('storage_refresh');
+    refreshButton.appendChild(svgIcon(REFRESH_PATH));
+    toolbar.append(searchBox,
+        button(T('storage_backup_all'), 'lce-storage-btn', () => activeType === PLUGIN_TAB ? backupRows(pluginRows) : downloadBackup(activeType, storeRows(activeType), 'all')),
         button(T('storage_import'), 'lce-storage-btn', () => fileInput.click()),
-        button(T('storage_refresh'), 'lce-storage-btn', render));
+        refreshButton);
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files?.[0]; fileInput.value = ''; if (!file) return;
         try { showImportDialog(parseBackup(await file.text())); }
         catch (error) { console.warn('[LCE] Invalid storage backup:', error); window.alert(T('storage_import_invalid')); }
     });
-    search.addEventListener('input', render);
+    search.addEventListener('input', () => {
+        if (activeType !== PLUGIN_TAB) { render(); return; }
+        // 改關鍵字就清掉舊結果與勾選，避免對看不到的項目按下刪除
+        scanToken++; scanning = true; pluginRows = []; selected.clear(); render();
+        clearTimeout(searchTimer); searchTimer = setTimeout(rescan, 300);
+    });
     main.append(toolbar, fileInput, list); root.append(side, main); document.body.appendChild(root);
     enableMomentumScroll(list); positionStorageManager(); renderTabs(); render();
 }
