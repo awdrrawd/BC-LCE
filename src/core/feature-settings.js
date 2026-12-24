@@ -113,6 +113,20 @@ function migrateRenamedToggles(settings) {
 }
 
 /**
+ * 舊版的聊天詞觸發與定時共用一組姿勢。現在互動有自己的一組，第一次升級時複製過去，
+ * 否則原本打 *wag 會動的人更新後就不動了。必須在補齊預設之前呼叫。
+ */
+function migrateAnimalModes(settings) {
+    for (const type of ['Ears', 'Tails', 'Wings']) {
+        if (`animal${type}ActState1` in settings || !settings[`animal${type}State1`]) continue;
+        for (const field of ['Cycles', 'Delay', 'State1', 'State2']) {
+            const value = settings[`animal${type}${field}`];
+            if (value !== undefined) settings[`animal${type}Act${field}`] = structuredClone(value);
+        }
+    }
+}
+
+/**
  * 等 Player.AccountName 就緒後從伺服器載入設定，補齊缺漏預設、剔除未知鍵。
  * 回傳完整設定物件。
  */
@@ -157,6 +171,7 @@ export async function loadFeatureSettings() {
     }
 
     migrateRenamedToggles(settings);
+    migrateAnimalModes(settings);
 
     // 補齊缺漏的預設
     const defs = defaultValues();

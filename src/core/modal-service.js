@@ -1,5 +1,6 @@
 const STYLE_ID = 'lce-modal-style';
 const ROOT_ID = 'lce-modal-root';
+export const isLocalModalOpen = () => !!document.getElementById(ROOT_ID);
 
 function pcmModals() {
     const api = window.Liko?.PCMApi?.modals;
@@ -73,7 +74,8 @@ function drainLocalQueue() {
     (input || actions.querySelector('button'))?.focus();
 }
 
-function openLocalAsync(options) {
+/** 一定用 LCE 自己的對話框（prompt 需要放 DOM 節點時用；PCM 不保證支援）。 */
+export function openLocalAsync(options) {
     return new Promise(resolve => { localQueue.push({ options, resolve }); drainLocalQueue(); });
 }
 

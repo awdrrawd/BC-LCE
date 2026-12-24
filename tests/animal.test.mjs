@@ -126,7 +126,7 @@ test('uncloneable third-party fields do not break saving a pose', async () => {
     assert.equal('Layer' in draft.animalEarsState1, false);
 });
 
-test('animal settings use three top tabs with one column each', async () => {
+test('animal page: three part tabs, shared layout for each trigger mode', async () => {
     const rt = runtime({ mocks: {
         'src/settings/pickers.js': { langFlag() {}, openLanguageDropdown() {}, openFontPicker() {}, promptInput() {}, openColorPicker() {} },
         'src/settings/storage-manager.js': { openStorageManager() {}, closeStorageManager() {}, closeStorageManagerLayer: () => false, isStorageManagerOpen: () => false, positionStorageManager() {} },
@@ -138,9 +138,10 @@ test('animal settings use three top tabs with one column each', async () => {
     for (const [i, type] of ['Ears', 'Tails', 'Wings'].entries()) {
         const { sections, rows, labels } = view.testAnimal(i);
         assert.equal(sections, 3);
-        assert.equal(rows.length, 7);
+        assert.equal(rows.length, 7);   // 啟用、間隔、次數、延遲、三個按鈕
         assert.ok(rows.every(r => r.entry[0].startsWith(`animal${type}`)));
-        assert.equal(new Set(rows.map(r => r.x)).size, 1);
+        assert.equal(new Set(rows.slice(0, 4).map(r => r.x)).size, 1);
+        assert.equal(new Set(rows.slice(4).map(r => r.y)).size, 1, 'save / save / clear share a row');
         assert.equal(labels.length, 3);
     }
 });
@@ -483,8 +484,8 @@ async function chatTriggerRuntime({ enabled = true, poses = true, extra = {} } =
     const ctx = await animalRuntime({ player, updates, globals: { ...clock.globals, ElementValue: (_id, v) => (v === undefined ? input : (input = v)), ...extra } });
     ctx.rt.settings.setFeature('animalEars', enabled);
     if (poses) {
-        ctx.rt.settings.setFeature('animalEarsState1', { Name: 'A' });
-        ctx.rt.settings.setFeature('animalEarsState2', { Name: 'B' });
+        ctx.rt.settings.setFeature('animalEarsActState1', { Name: 'A' });
+        ctx.rt.settings.setFeature('animalEarsActState2', { Name: 'B' });
     }
     ctx.mod.installAnimalAnimations();
     let sentOriginal = 0;
@@ -921,4 +922,84 @@ test('send budget reports which signal it used, and the fallback estimate is del
     const bc = await budgetFixture({ bc: {} });
     bc.budget.requestSlot();
     assert.equal(bc.budget.stats.mode, 'bc');
+});
+
+test('master switch off makes every trigger ineffective even when its own switch is on', async () => {
+    const player = { MemberNumber: 1, Appearance: [makeItem('Other')] };
+    const clicks = { x: 960, y: 320 };
+    const { rt, mod, run } = await animalRuntime({ player, globals: { MouseIn: (x, y, w, h) => clicks.x >= x && clicks.x < x + w && clicks.y >= y && clicks.y < y + h } });
+    rt.settings.updateSettings({ animalEarsBtn: true, animalEarsBtnState1: { Name: 'A' }, animalEarsBtnState2: { Name: 'B' } });
+    mod.installAnimalAnimations();
+    let passed = 0;
+    const click = () => rt.hooks.get('ChatRoomClick')([], () => passed++);
+    rt.settings.setFeature('animalEars', false);
+    click();
+    assert.equal(passed, 1, 'no button when the part is off');
+    assert.equal(player.Appearance[0].Asset.Name, 'Other');
+    rt.settings.setFeature('animalEars', true);
+    click();
+    assert.equal(player.Appearance[0].Asset.Name, 'B');
+    run();
+    assert.equal(player.Appearance[0].Asset.Name, 'A');
+});
+
+test('copying settings targets only other modes of the same part; timer interval keeps its floor', async () => {
+    const { rt } = await animalRuntime();
+    const { buildCopyPatch } = await rt.load('src/features/animal/actions.js');
+    const values = { animalEarsActInterval: 0, animalEarsActCycles: 4, animalEarsActDelay: 300, animalEarsActState1: { Name: 'A' }, animalEarsActState2: { Name: 'B' } };
+    const patch = buildCopyPatch(k => values[k], 'Ears', 'Act', ['', 'Act', 'Btn']);
+    assert.equal(patch.animalEarsInterval, 10);
+    assert.equal(patch.animalEarsBtnInterval, 0);
+    assert.equal(patch.animalEarsBtnState2.Name, 'B');
+    assert.equal(Object.keys(patch).length, 10);
+    assert.ok(Object.keys(patch).every(k => k.startsWith('animalEars') && !k.startsWith('animalEarsAct')));
+    assert.equal(rt.settings.updateSettings(patch), true);
+});
+
+test('BCAR import covers only the requested part and converts frame count to cycles', async () => {
+    const { rt } = await animalRuntime();
+    const { buildBcarPatch } = await rt.load('src/features/animal/actions.js');
+    const player = { ExtensionSettings: { BCAR: { bcarSettings: {
+        earsDefault: { ears1: 'A', ears2: 'B', earsColor1: ['#fff'], earsProperty1: { x: 1 }, earsCount: 12, earsDelay: 175 },
+        wingsDefault: { wings1: 'A', wings2: 'B', wingsState1: 'Default', wingsState2: 1, wingsCount: 6, wingsDelay: 500 },
+    } } } };
+    const ears = buildBcarPatch(player, 'Ears', 'Btn');
+    assert.equal(ears.animalEarsBtnCycles, 6);
+    assert.equal(ears.animalEarsBtnDelay, 175);
+    assert.equal(ears.animalEarsBtnState1.Property.x, 1);
+    assert.ok(Object.keys(ears).every(k => k.startsWith('animalEarsBtn')));
+    const wings = buildBcarPatch(player, 'Wings', '');
+    assert.equal(wings.animalWingsState2.Property.TypeRecord.typed, 1);
+    assert.equal('Property' in wings.animalWingsState1, false);
+    assert.equal(buildBcarPatch(player, 'Tails', ''), null);
+});
+
+test('LCE yields to BCAR only for events BCAR actually handles', async () => {
+    const player = { MemberNumber: 1, Appearance: [], BCAR: { bcarSettings: {
+        earWigglingEnable: true, earEmoteEnable: true, earsDefault: { ears1: 'A', ears2: 'B' },
+    } } };
+    const { rt } = await animalRuntime({ player, globals: { BCAR_VERSION: '0.7.10' } });
+    const bcar = await rt.load('src/features/animal/bcar.js');
+    assert.equal(bcar.bcarHandlesMessage('Ears', '*wiggles ears'), true);
+    assert.equal(bcar.bcarHandlesMessage('Ears', '*搖耳朵'), false);
+    assert.equal(bcar.bcarHandlesActivity('Ears', 'ChatOther-ItemHead-Pet'), true);
+    assert.equal(bcar.bcarHandlesMessage('Tails', '*wags tail'), false);
+    player.BCAR.bcarSettings.earWigglingEnable = false;
+    assert.equal(bcar.bcarHandlesActivity('Ears', 'ChatOther-ItemHead-Pet'), false);
+});
+
+test('reaction trigger: only others touching me, and never re-wears a removed part', async () => {
+    const handlers = [];
+    const player = { MemberNumber: 1, Appearance: [] };
+    const { rt, mod } = await animalRuntime({ player, globals: { ChatRoomRegisterMessageHandler: h => handlers.push(h) } });
+    rt.settings.updateSettings({ animalEarsActState1: { Name: 'A' }, animalEarsActState2: { Name: 'B' } });
+    mod.installAnimalAnimations();
+    const pet = target => handlers[0].Callback({ Type: 'Activity', Content: 'ChatOther-ItemHead-Pet', Dictionary: [{ TargetCharacter: target }] });
+    pet(1);
+    assert.equal(player.Appearance.length, 0);
+    player.Appearance = [makeItem('Other')];
+    pet(7);
+    assert.equal(player.Appearance[0].Asset.Name, 'Other');
+    pet(1);
+    assert.equal(player.Appearance[0].Asset.Name, 'B');
 });
