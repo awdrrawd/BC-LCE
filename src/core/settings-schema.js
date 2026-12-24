@@ -134,8 +134,8 @@ const themeAdv  = (s) => !s.themeEnabled || s.themeMode !== 'advanced'; // 進�
  */
 function animalSettings(type, cycles, delay) {
     const base = `animal${type}`;
-    const common = { category: 'animal', disabled: () => false };
-    const out = { [base]: { label: `s_${base}`, desc: `sd_${base}`, type: 'checkbox', value: false, ...common } };
+    const common = { category: 'animal', disabled: s => !s[base] };   // 部位停用時，底下的項目全部反灰
+    const out = { [base]: { label: `s_${base}`, desc: `sd_${base}`, type: 'checkbox', value: false, category: 'animal', disabled: () => false } };
     for (const mode of ANIMAL_MODES) {
         const id = base + mode, enable = modeEnableKey(type, mode), name = mode || 'Timer';
         const save = n => ({
@@ -532,6 +532,12 @@ export const DEFAULT_FEATURE_SETTINGS = {
     },
 
     // ───────────────────────── animal 動物動畫 ─────────────────────────
+    // 聊天室按鈕位置（三個部位共用），座標比照 BCAR
+    animalBtnPosition: {
+        label: 's_animalBtnPosition', desc: 'sd_animalBtnPosition', type: 'select', value: 'tr',
+        options: ['tl', 'bl', 'tr', 'br'], optionLabels: ['so_fp_tl', 'so_fp_bl', 'so_fp_tr', 'so_fp_br'],
+        dropdown: true, category: 'animal', disabled: () => false,
+    },
     ...animalSettings('Ears', 9, 150),
     ...animalSettings('Tails', 9, 200),
     ...animalSettings('Wings', 3, 500),

@@ -278,8 +278,13 @@ function onActivity(data) {
 }
 
 // ───────────────────────── 聊天室按鈕 ─────────────────────────
-// 右緣 300 起：避開 BCAR 的按鈕（y 135–270、860–995）與四足裝按鈕（y 200 / 800）。
-export const animalButtonRect = type => [955, 300 + ANIMAL_TYPES.indexOf(type) * 45, 45, 45];
+// 座標比照 BCAR：x 0 / 955，上方自 y 135、下方自 y 860，耳、尾、翅固定依序往下。
+// BCAR 沒有右上，取右緣與上方同高。
+export function animalButtonRect(type, position = getFeature('animalBtnPosition')) {
+    const x = position === 'tr' || position === 'br' ? 955 : 0;
+    const top = position === 'tl' || position === 'tr' ? 135 : 860;
+    return [x, top + ANIMAL_TYPES.indexOf(type) * 45, 45, 45];
+}
 
 function visibleButtons() {
     if (globalThis.CurrentScreen !== 'ChatRoom' || globalThis.CurrentCharacter

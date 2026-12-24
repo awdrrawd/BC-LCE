@@ -132,7 +132,7 @@ test('animal page: three part tabs, shared layout for each trigger mode', async 
         'src/settings/storage-manager.js': { openStorageManager() {}, closeStorageManager() {}, closeStorageManagerLayer: () => false, isStorageManagerOpen: () => false, positionStorageManager() {} },
         'src/settings/trusted-domain-manager.js': { openTrustedDomainManager() {}, closeTrustedDomainManager() {}, isTrustedDomainManagerOpen: () => false, positionTrustedDomainManager() {} },
     }, append: { 'src/settings/settings-page.js': `
-        export function testAnimal(section) { currentCategory = 'animal'; currentSection = section; return { sections: computeSections('animal').length, rows: settingLayouts(), labels: SECTION_LABELS.animal }; }
+        export function testAnimal(section, mode = '') { animalMode = mode; currentCategory = 'animal'; currentSection = section; return { sections: computeSections('animal').length, rows: settingLayouts(), labels: SECTION_LABELS.animal }; }
     ` } });
     const view = await rt.load('src/settings/settings-page.js');
     for (const [i, type] of ['Ears', 'Tails', 'Wings'].entries()) {
@@ -143,6 +143,12 @@ test('animal page: three part tabs, shared layout for each trigger mode', async 
         assert.equal(new Set(rows.slice(0, 4).map(r => r.x)).size, 1);
         assert.equal(new Set(rows.slice(4).map(r => r.y)).size, 1, 'save / save / clear share a row');
         assert.equal(labels.length, 3);
+        const btn = view.testAnimal(i, 'Btn').rows;
+        const position = btn.find(r => r.entry[0] === 'animalBtnPosition');
+        assert.ok(position.y > btn.find(r => r.entry[0] === `animal${type}BtnDelay`).y, 'position sits under the delay');
+        assert.ok(position.y < btn.find(r => r.entry[0] === `animal${type}BtnSave2`).y, 'position sits above the pose row');
+        assert.ok(rows.every(r => r.entry[1].disabled({ [`animal${type}`]: false })));
+        assert.ok(rows.every(r => !r.entry[1].disabled({ [`animal${type}`]: true })));
     }
 });
 
@@ -926,7 +932,7 @@ test('send budget reports which signal it used, and the fallback estimate is del
 
 test('master switch off makes every trigger ineffective even when its own switch is on', async () => {
     const player = { MemberNumber: 1, Appearance: [makeItem('Other')] };
-    const clicks = { x: 960, y: 320 };
+    const clicks = { x: 960, y: 150 };
     const { rt, mod, run } = await animalRuntime({ player, globals: { MouseIn: (x, y, w, h) => clicks.x >= x && clicks.x < x + w && clicks.y >= y && clicks.y < y + h } });
     rt.settings.updateSettings({ animalEarsBtn: true, animalEarsBtnState1: { Name: 'A' }, animalEarsBtnState2: { Name: 'B' } });
     mod.installAnimalAnimations();
@@ -941,6 +947,15 @@ test('master switch off makes every trigger ineffective even when its own switch
     assert.equal(player.Appearance[0].Asset.Name, 'B');
     run();
     assert.equal(player.Appearance[0].Asset.Name, 'A');
+});
+
+test('chat buttons follow BCAR coordinates in all four corners', async () => {
+    const { mod } = await animalRuntime();
+    const rect = (type, position) => Array.from(mod.animalButtonRect(type, position));
+    assert.deepEqual(rect('Ears', 'tl'), [0, 135, 45, 45]);
+    assert.deepEqual(rect('Wings', 'bl'), [0, 950, 45, 45]);
+    assert.deepEqual(rect('Tails', 'tr'), [955, 180, 45, 45]);
+    assert.deepEqual(rect('Ears', 'br'), [955, 860, 45, 45]);
 });
 
 test('copying settings targets only other modes of the same part; timer interval keeps its floor', async () => {

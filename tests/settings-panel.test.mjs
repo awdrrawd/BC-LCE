@@ -63,13 +63,13 @@ test('canvas panels share the unified frame: X200 Y180 W1600, 7 rows per column 
         const byColumn = new Map();
         for (const row of rows) byColumn.set(row.x, [...(byColumn.get(row.x) ?? []), row]);
         for (const [x, column] of byColumn) {
-            assert.ok(x >= 200 && x < 1800, `${category}/${section} column x ${x} inside panel`);
+            assert.ok(x >= 460 && x < 1800, `${category}/${section} column x ${x} right of the side tabs`);
             assert.ok(column.length <= specialRows || category === 'immersion', `${category}/${section} column has ${column.length} rows`);
         }
         for (const row of rows) {
             assert.ok(row.x + row.width <= 1800, `${row.entry[0]} stays inside the 1600-wide panel`);
             assert.ok(row.y + 65 <= 830, `${row.entry[0]} stays inside the 650-high panel`);
-            assert.ok(row.y >= 245, `${row.entry[0]} sits below the 65px tab row`);
+            assert.ok(row.y >= (category === 'animal' ? 245 : 180), `${row.entry[0]} starts inside the panel`);
         }
     }
 });
