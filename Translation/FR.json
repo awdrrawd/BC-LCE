@@ -90,6 +90,7 @@
     "storage_plugin_idb_unsupported": "ce navigateur ne peut pas lister les bases",
     "storage_backup_account_excluded": "Par confidentialité, les données de compte (liste, mots de passe, clé de déchiffrement) ne sont pas incluses dans les sauvegardes.",
     "account_list_corrupt": "La liste des comptes enregistrés est endommagée : rien n’a été enregistré pour ne pas écraser les autres comptes. Supprimez mpl_accounts dans localStorage via le gestionnaire de stockage, puis réessayez.",
+    "account_save_failed": "Échec de l’enregistrement du compte :",
     "storage_plugin_done": "{ok} réussi(s), {fail} échec(s).",
     "storage_plugin_pending": "Certaines bases ont été vidées mais sont encore utilisées ; elles seront supprimées après rechargement.",
     "storage_plugin_reload": "Attendez quelques secondes la synchronisation, puis rechargez la page pour éviter que les plugins réécrivent les anciennes données.",

@@ -9,7 +9,7 @@ GitHub 的檔案頁只會顯示 HTML 原始碼，請用線上版開啟。線上�
 ```text
 src/
 ├─ app.js / main.js       組裝與載入入口
-├─ modsdk.js              內建 bcModSdk
+├─ modsdk.js              向 BC 本體的 bcModSdk 註冊
 ├─ assets/                自有圖示
 ├─ commands/              指令入口
 ├─ core/                  設定、相容、API 與基礎工具
@@ -92,7 +92,8 @@ src/
 - `core/theme-api.js` 的 `getMainColor` 等舊式取色函式是 `window.Liko.LCE` 的對外 API，README 有列出。
 - `features/theme/theme-test.js` 是除錯工具，由 `/lceThemetest` 使用。
 - `core/i18n-engine.js` 沒有直接 import 它的模組，實際由 `i18n-registry.js`／Echo L10N 路徑載入。它來自上游 `liko-Plugin-Repository` 的 `BC_i18n.js`，以 sha256 鎖定（`scripts/i18n-source.json`），不在本倉庫修改；更新方式見 [自動檢查與建置](./automation.md)。
-- `modsdk.js` 內建 bcModSdk 1.2.0（上游 `Jomshir98/bondage-club-mod-sdk`），打包進 bundle、不用 `@require`。不要格式化這份第三方程式；升級時整檔替換並同步檔頭版本。
+- `loginpage/language-picker.js` 的下拉選單與共用引擎的 `bindSelect` 大致相同，但多了登入頁樣式、字級隨畫布縮放、位置修正與關閉方法，也避免被其他插件較舊的 Flags 引擎取代。要收攏時先在上游補齊這些能力（並讓 LCE 能辨識版本），同步後再刪除本地副本；不要直接修改 `i18n-engine.js`。
+- `modsdk.js` 不內嵌 SDK：使用 BC 本體在 `index.html` 載入的 `window.bcModSdk`（R128 起），只負責註冊 LCE 並匯出共用的 `modApi`。
 - 大量 feature 層級的 `setInterval`／事件 listener 屬於「一次安裝、頁面生命週期存在」的設計；沒有證據顯示會重複安裝或累積。LCE 沒有整個插件的卸載介面（直式版面等少數功能有自己的卸載）。
 - `settings/` 中 `positionStorageManager`、`positionTrustedDomainManager`、`resizeRich` 雖是對 `positionElement` 的單行轉呼叫，但各自是被設定頁呼叫、也被測試以名稱模擬的具名介面，不為了少幾行而合併。
 - `chat-scroll-freeze.js` 關閉時不 teardown，因為實體與其他插件共用。
@@ -132,5 +133,6 @@ npm run check:i18n
 - `tests/native-compat.test.mjs` 使用 `tests/fixtures/native-r134-runtime.txt`（BC R134 原生函式摘錄，檔頭記錄來源與 SHA256），只保留 `AppearanceRun`，用來驗證主題 patch 的替換字串仍存在於原生函式。
 - 動畫測試的假計時器在執行排程時一併推進 `Date.now()`，避免發送間隔判斷空轉。
 - LCE 只支援目前的 BC 版本（見 [相容性](./compatibility.md)）：BC 不會退版，不再為舊版 BC 保留分支。BC 改版時以 `npm run check:bc` 發現差異並直接跟進，不新增舊版退路。
-- `tests/architecture-page.test.mjs` 檢查互動架構圖引用的檔案都存在、頁面不使用 `innerHTML`、沒有會在 Pages 上 404 的相對連結，且建置會輸出該頁面。
+- `tests/architecture-page.test.mjs` 檢查互動架構圖頁面不使用 `innerHTML`、沒有會在 Pages 上 404 的相對連結，且建置會輸出該頁面。
+- `tests/translation-parity.test.mjs` 檢查各語系的 key 與 EN 一致且沒有空字串。新測試應驗證行為，避免比對 CSS、schema 或文件裡的字串。
 - 測試項目數以 `npm test` 的執行結果為準，文件不記錄數字。

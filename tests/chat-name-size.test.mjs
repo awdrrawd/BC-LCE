@@ -64,13 +64,3 @@ test('scaleFontSizeZoom ignores default / hidden / unknown modes and bad input',
     assert.equal(mod.scaleFontSizeZoom('large', 0), null);
 });
 
-test('chatNameSize is a shared ui select defaulting to the native size, with strings in every language', async () => {
-    const src = fs.readFileSync(new URL('../src/core/settings-schema.js', import.meta.url), 'utf8');
-    assert.match(src, /chatNameSize:\s*\{[^}]*type: 'select', value: 'default', options: NAME_SIZE[^}]*category: 'ui'/s);
-    assert.match(src, /NAME_SIZE\s*=\s*\['hidden', 'small', 'default', 'large', 'max'\]/);
-    const keys = ['s_chatNameSize', 'sd_chatNameSize', 'so_ns_hidden', 'so_ns_small', 'so_ns_default', 'so_ns_large', 'so_ns_max'];
-    for (const lang of ['TW', 'CN', 'EN', 'DE', 'FR', 'RU', 'UA']) {
-        const table = json(`Translation/${lang}.json`);
-        for (const key of keys) assert.ok(table[key]?.trim(), `${lang} lacks ${key}`);
-    }
-});

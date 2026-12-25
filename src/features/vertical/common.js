@@ -64,3 +64,6 @@ export function clearCanvasStyle() {
         cv.style.removeProperty(p);
     }
 }
+
+/** BC 文字表查詢；沒有對應文字時原樣回傳 key。 */
+export const bcText = k => typeof TextGet === 'function' ? (TextGet(k) || k) : k;

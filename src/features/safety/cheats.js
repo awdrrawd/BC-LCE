@@ -14,15 +14,13 @@ import { createHook } from '../../core/hooks.js';
 import { getFeature } from '../../core/feature-settings.js';
 import { isWceFeatureEnabled, shouldLceHandle } from '../../core/wce-compat.js';
 import { T } from '../../core/i18n.js';
-import { deepCopy } from '../../core/util.js';
+import { deepCopy, mustNum } from '../../core/util.js';
 import { lceChatNotify } from '../../ui/chat/notification.js';
 import { LOG } from '../../core/constants.js';
 import { reportOnce } from '../../core/diagnostics.js';
 
 
 const hook = createHook('cheats');
-
-const mustNum = (v, d = 0) => (typeof v === 'number' && !Number.isNaN(v) ? v : d);
 
 /** 送出一則動作訊息（同 chat.js 的 sendActionText）。 */
 

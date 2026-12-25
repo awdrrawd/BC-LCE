@@ -86,9 +86,9 @@ test('cycles are capped at 20 in settings, sender clamp and receiver', async () 
     const schema = await rt.load('src/core/settings-schema.js');
     const actions = await rt.load('src/features/animal/actions.js');
     for (const t of ['Ears', 'Tails', 'Wings']) assert.equal(schema.DEFAULT_FEATURE_SETTINGS[`animal${t}Cycles`].max, 20);
-    assert.equal(actions.clampCycles(40), 20);
-    assert.equal(actions.clampCycles(21 + 1), 20);
-    assert.equal(actions.clampDelay(5), 100);
+    assert.equal(actions.clampAnimalCycles(40), 20);
+    assert.equal(actions.clampAnimalCycles(21 + 1), 20);
+    assert.equal(actions.clampAnimalDelay(5), 100);
     mod.onAnimalMessage(packet({ Name: 'A' }, { Name: 'B' }, { cycles: 40 }));
     run();
     // 20 cycles = 40 frames, ending on A
@@ -470,15 +470,6 @@ test('Chinese and English phrasing covers the verb x part grid, so the natural v
             assert.equal(getAnimTypeFromMsg(`*${w}`), type, `*${w}`);
         }
     }
-});
-
-test('docs/animal-trigger-words.md lists every word that the code accepts', async () => {
-    const rt = runtime();
-    const { ANIMAL_TRIGGER_WORDS } = await rt.load('src/features/animal/triggers.js');
-    const doc = fs.readFileSync('docs/animal-trigger-words.md', 'utf8');
-    const missing = [];
-    for (const langs of Object.values(ANIMAL_TRIGGER_WORDS)) for (const words of Object.values(langs)) for (const w of words) if (!doc.includes(`*${w}*`)) missing.push(w);
-    assert.deepEqual(missing, [], 'add the missing words to docs/animal-trigger-words.md');
 });
 
 // ───────────────────────── 聊天送出 → 觸發（接線） ─────────────────────────

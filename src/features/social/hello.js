@@ -1,4 +1,5 @@
-import { createSocketBinding } from '../../core/lifecycle.js';
+import { createHook } from '../../core/hooks.js';
+import { bindSocketWhenReady } from '../../core/lifecycle.js';
 import { acceptLiteHello, refreshLiteIdentity, forgetLiteIdentity } from './lite-identity.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 打招呼協定 —— 與 WCE 同一條頻道（BCEMsg），靠夾帶標記區分 LCE / WCE
@@ -32,10 +33,8 @@ import { acceptLiteHello, refreshLiteIdentity, forgetLiteIdentity } from './lite
 // 我們自己進房也會廣播並要求既有的 LCE 使用者回報一次。
 // ════════════════════════════════════════════════════════════════════════════
 
-import modApi from '../../modsdk.js';
 import { MOD_VER, LOG } from '../../core/constants.js';
 import { getFeature } from '../../core/feature-settings.js';
-import { reportOnce } from '../../core/diagnostics.js';
 
 
 const HIDDEN = 'Hidden';
@@ -164,7 +163,7 @@ export function installHello() {
     if (installed) return;
     installed = true;
 
-    const socketBinding = createSocketBinding({
+    bindSocketWhenReady({
         ChatRoomMessage: onMessage,
         ChatRoomSyncMemberJoin: data => {
             forgetLiteIdentity(data?.SourceMemberNumber);
@@ -177,17 +176,5 @@ export function installHello() {
             liteRoom = data?.Name;
             sendLceHello(null, true);
         },
-    });
-    const bind = () => socketBinding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
-
-    (function wait(n = 240) {
-        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
-            if (n <= 0) { console.warn(LOG, '找不到 ServerSocket，打招呼協定未啟用'); return; }
-            setTimeout(() => wait(n - 1), 500);
-            return;
-        }
-        bind();
-        try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch (e) { reportOnce('ServerInit hook', e); }
-    })();
+    }, createHook('hello'), () => console.warn(LOG, '找不到 ServerSocket，打招呼協定未啟用'));
 }

@@ -1,8 +1,7 @@
+import { bcText } from './common.js';
 import { T } from '../../core/i18n.js';
 import { getRoomRelations } from './relations.js';
 import { joinSearchRoom } from '../../game/room-search.js';
-const bcText = k => typeof TextGet === 'function' ? (TextGet(k) || k) : k;
-
 function buildRoomTags(room) {
     const tags = [];
     if (room.Space !== undefined && typeof ChatSearchGetSpaceName === 'function') {

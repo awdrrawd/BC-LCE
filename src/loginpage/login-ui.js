@@ -5,7 +5,7 @@ import { gameLanguages, currentGameLanguage, switchGameLanguage } from '../game/
 // ════════════════════════════════════════════════════════════════════════════
 
 import {
-    CANVAS_W, CANVAS_H, ICON_PERSON, ICON_LOCK, LOGIN_REQUEST_EVENT, WALLPAPER_UPLOAD_SENTINEL,
+    CANVAS_W, CANVAS_H, LOGIN_REQUEST_EVENT, WALLPAPER_UPLOAD_SENTINEL,
 } from '../core/constants.js';
 import { S, saveSettings, loadSettings } from './state.js';
 import { T, i18nText, i18nPlaceholder, i18nTitle, refreshI18n } from '../core/i18n.js';
@@ -16,7 +16,7 @@ import { addOrUpdateAccount } from '../storage/accounts.js';
 import { cacheReconnectPassword } from '../storage/reconnect-credentials.js';
 import { saveWallpaper, deleteWallpaper } from '../storage/wallpaper.js';
 import { hideBC, showBC } from './bc.js';
-import { ICON_CARDS } from '../assets/icons.js';
+import { ICON_CARDS, ICON_PERSON, ICON_LOCK } from '../assets/icons.js';
 import { syncNativeSwitch, removeNativeSwitch } from './native-switch.js';
 import { applyBackground, handleBackgroundError, disposeBackground } from './background.js';
 import { buildCarousel, destroyCarousel, setCarouselAxis } from './account-carousel.js';
@@ -167,13 +167,16 @@ function bindEvents() {
         const name = document.getElementById('lce-input-name')?.value.trim();
         const pass = document.getElementById('lce-input-pass')?.value;
         if (!name || !pass) return;
+        let key;
         try {
-            const key = await addOrUpdateAccount(name, pass);
-            buildCarousel(key.toUpperCase()); // 重建輪盤並置中剛保存的帳號
+            key = await addOrUpdateAccount(name, pass);
         } catch (error) {
-            if (error?.code !== 'account_list_corrupt') throw error;
-            window.alert(T('account_list_corrupt'));
+            console.warn('🐈‍⬛ [LCE] 帳號保存失敗:', error);
+            const reason = [error?.name, error?.message].filter(Boolean).join(': ') || String(error);
+            window.alert(error?.code === 'account_list_corrupt' ? T('account_list_corrupt') : `${T('account_save_failed')}\n${reason}`);
+            return;
         }
+        buildCarousel(key.toUpperCase()); // 重建輪盤並置中剛保存的帳號
     });
 
     document.getElementById('lce-btn-reset').addEventListener('click', () => {

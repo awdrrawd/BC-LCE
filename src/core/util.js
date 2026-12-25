@@ -29,6 +29,14 @@ export function deepCopy(o) {
     catch { return JSON.parse(JSON.stringify(o)); }
 }
 
+/** 只接受數字型別（排除 NaN），否則回傳預設值。 */
+export const mustNum = (v, d = 0) => (typeof v === 'number' && !Number.isNaN(v) ? v : d);
+
+/** 純本地重繪角色，不上傳外觀。 */
+export function redrawCharacter(char) {
+    if (typeof CharacterRefresh === 'function') CharacterRefresh(char, false, false);
+}
+
 /** 建立元素小工具 */
 export function mk(tag, cssText, props) {
     const el = document.createElement(tag);

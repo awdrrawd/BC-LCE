@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
@@ -19,41 +19,30 @@ function privateNetworkAccessPlugin() {
   };
 }
 
-// 正式版 loader 放在專案根目錄（唯一來源），建置時原樣輸出到 dist/loader.user.js，
-// 讓 https://awdrrawd.github.io/BC-LCE/loader.user.js 繼續可用。
-// loader.local.user.js 只給本機開發，不部署。
-function emitLoaderPlugin() {
+// 不經打包、原樣放上 GitHub Pages 的檔案（網址前綴 https://awdrrawd.github.io/BC-LCE/）：
+//  - loader.user.js / loader.local.user.js：userscript 的安裝與更新網址
+//  - lce-architecture.html：互動式架構圖（docs/ 在 GitHub 上只會顯示原始碼）
+//  - translation/：翻譯編輯頁與它讀取的字庫
+function emitStaticFilesPlugin() {
+  const read = path => readFileSync(new URL(path, import.meta.url));
   return {
-    name: 'emit-loader',
+    name: 'emit-static-files',
     generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'loader.user.js',
-        source: readFileSync(new URL('./loader.user.js', import.meta.url)),
-      });
-    },
-  };
-}
-
-// 互動式架構圖放在 docs/（GitHub 上只會顯示原始碼，無法直接開啟），建置時原樣輸出到
-// dist/lce-architecture.html，經 Pages 提供：https://awdrrawd.github.io/BC-LCE/lce-architecture.html
-// 頁面是自給自足的單一檔案（不引用其他資源），所以不需要處理相對路徑。
-function emitArchitecturePagePlugin() {
-  return {
-    name: 'emit-architecture-page',
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'lce-architecture.html',
-        source: readFileSync(new URL('./docs/lce-architecture.html', import.meta.url)),
-      });
+      const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
+      emit('loader.user.js', read('./loader.user.js'));
+      emit('loader.local.user.js', read('./loader.local.user.js'));
+      emit('lce-architecture.html', read('./docs/lce-architecture.html'));
+      const tables = readdirSync(new URL('./Translation/', import.meta.url)).filter(name => name.endsWith('.json'));
+      emit('translation/index.html', read('./Translation/index.html'));
+      for (const name of tables) emit(`translation/${name}`, read(`./Translation/${name}`));
+      emit('translation/languages.json', JSON.stringify(tables.map(name => name.replace('.json', ''))));
     },
   };
 }
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [privateNetworkAccessPlugin(), emitLoaderPlugin(), emitArchitecturePagePlugin()],
+  plugins: [privateNetworkAccessPlugin(), emitStaticFilesPlugin()],
   base: './',
   // JS chunk 維持相對路徑：localhost/main.js 載 localhost/app.js，
   // jsDelivr/main.js 載 jsDelivr/app.js。只有大型圖片／影片改由 Pages 提供。

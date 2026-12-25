@@ -1,4 +1,4 @@
-import { createSocketBinding } from '../core/lifecycle.js';
+import { bindSocketWhenReady } from '../core/lifecycle.js';
 import { createHook } from '../core/hooks.js';
 import { getFeature } from '../core/feature-settings.js';
 // ════════════════════════════════════════════════════════════════════════════
@@ -36,7 +36,8 @@ function askOrigin(origin, type) {
             if (action !== 'cancel' && room && room.Custom === ChatRoomData?.Custom && typeof ChatAdminRoomCustomizationRefreshPreview === 'function') {
                 ChatRoomUpdateCustomization();
             }
-        });
+        })
+        .catch(e => console.warn(LOG, '房間素材來源確認失敗:', e));
 }
 
 let installed = false;
@@ -94,17 +95,7 @@ export function installMisc() {
                 `（建立於 ${((Date.now() - data.Character.Creation) / 1000).toFixed(0)} 秒前）`);
         } catch (e) { console.warn(LOG, 'ghostNewUsers 失敗:', e); }
     };
-    const socketBinding = createSocketBinding({ ChatRoomSyncMemberJoin: onMemberJoin });
-    const bind = () => socketBinding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
-    (function wait(n = 240) {
-        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
-            if (n <= 0) return;
-            setTimeout(() => wait(n - 1), 500);
-            return;
-        }
-        bind();
-        hook('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; });
-    })();
+    bindSocketWhenReady({ ChatRoomSyncMemberJoin: onMemberJoin }, hook);
 
     // ── 房間自訂背景/音樂的網域確認 ──
     function allowRoomMedia({ ImageURL, MusicURL }) {

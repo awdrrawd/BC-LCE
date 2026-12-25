@@ -1,4 +1,4 @@
-import { createSocketBinding } from '../../core/lifecycle.js';
+import { bindSocketWhenReady } from '../../core/lifecycle.js';
 import { createHook } from '../../core/hooks.js';
 // ════════════════════════════════════════════════════════════════════════════
 // 斷線重連（relogin）—— 參考 WCE automaticReconnect.js 的 hook / socket 邏輯，
@@ -421,15 +421,5 @@ export function installRelogin() {
     //
     // 對策與其他模組一致（expressions / hello / misc / friend-presence 都這樣做，也就是 WCE
     // appendSocketListenersToInit 的做法）：每次 ServerInit 後把監聽重新掛到新的 socket 上。
-    const socketBinding = createSocketBinding({ connect: () => { if (!relogInFlight) breakCircuit = false; loginError = null; warmCurrentPassword(); scheduleChatLogRestore(); } });
-    const bindConnect = () => socketBinding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
-    (function wait(n = 240) {
-        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
-            if (n <= 0) return;
-            setTimeout(() => wait(n - 1), 500);
-            return;
-        }
-        bindConnect();
-        hook('ServerInit', 10, (args, next) => { const r = next(args); bindConnect(); return r; });
-    })();
+    bindSocketWhenReady({ connect: () => { if (!relogInFlight) breakCircuit = false; loginError = null; warmCurrentPassword(); scheduleChatLogRestore(); } }, hook);
 }
