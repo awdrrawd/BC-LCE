@@ -266,7 +266,8 @@
         $('prevPage').disabled = page <= 1;
         $('nextPage').disabled = page >= pages;
         const isNew = !published.includes(target);
-        $('editLink').href = isNew ? `${REPO}/new/main/Translation?filename=${target}.json` : `${REPO}/edit/main/Translation/${target}.json`;
+        const file = `${encodeURIComponent(target)}.json`;
+        $('editLink').href = isNew ? `${REPO}/new/main/Translation?filename=${file}` : `${REPO}/edit/main/Translation/${file}`;
         updateMetrics();
     }
 
