@@ -90,6 +90,7 @@
     "storage_plugin_idb_unsupported": "此瀏覽器無法列出資料庫",
     "storage_backup_account_excluded": "基於隱私，帳號資料（帳號清單、密碼、解密金鑰）不會寫入備份。",
     "account_list_corrupt": "已儲存的帳號清單已損毀，為避免覆蓋其他帳號，這次沒有儲存。請到容量管理刪除 localStorage 的 mpl_accounts 後重新儲存。",
+    "account_save_failed": "帳號保存失敗：",
     "storage_plugin_done": "完成 {ok} 項，失敗 {fail} 項。",
     "storage_plugin_pending": "部分資料庫已清空，但仍被使用中，重新載入頁面後才會移除。",
     "storage_plugin_reload": "請稍候幾秒讓伺服器同步，再重新整理頁面，以免插件把舊資料寫回。",

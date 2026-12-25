@@ -90,6 +90,7 @@
     "storage_plugin_idb_unsupported": "此浏览器无法列出数据库",
     "storage_backup_account_excluded": "出于隐私考虑，账号数据（账号列表、密码、解密密钥）不会写入备份。",
     "account_list_corrupt": "已保存的账号列表已损坏，为避免覆盖其他账号，本次没有保存。请到容量管理删除 localStorage 的 mpl_accounts 后重新保存。",
+    "account_save_failed": "账号保存失败：",
     "storage_plugin_done": "完成 {ok} 项，失败 {fail} 项。",
     "storage_plugin_pending": "部分数据库已清空，但仍在使用中，重新加载页面后才会移除。",
     "storage_plugin_reload": "请稍等几秒让服务器同步，再刷新页面，以免插件把旧数据写回。",

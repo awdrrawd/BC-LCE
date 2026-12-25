@@ -126,7 +126,7 @@ src/
                      → wait for the BC core → wait for login and settings
                      → install each feature in order (each step isolated by safe())
                      → attach the public API
-  modsdk.js          Bundled bcModSdk (included in the bundle, no @require)
+  modsdk.js          Registers LCE with BC's own bcModSdk
 
   core/              Shared foundations: constants, settings schema and storage, i18n, hook
                      management, lifecycle, WCE coexistence checks, public API, theme API
@@ -229,30 +229,62 @@ LCE.profileDatabase                 // name and version of the shared profile da
 LCE.TrustedImageOrigins.normalize(urlOrOrigin)  // normalises to https://example.com
 ```
 
+## Help with translations and descriptions
+
+All interface text and setting descriptions live in `Translation/<CODE>.json`. No tools needed:
+
+1. Open the [LCE translation editor](https://awdrrawd.github.io/BC-LCE/translation/).
+2. Pick the target language and edit (description keys mostly start with `sd_`; use the search box).
+3. Press “Copy JSON and edit on GitHub”, then select all and paste on GitHub.
+4. Press **Propose changes**, then **Create pull request**. Without write access, GitHub forks the repository for you.
+
+Keep placeholders such as `{ok}`. A new language also has to be imported and registered in `src/core/i18n.js`.
+
 ## Local testing and building
 
-Requires Node.js 22.12 or newer (CI uses Node 24).
+Requires Node.js 22.12 or newer (CI uses Node 24) and Git.
 
-1. Install dependencies:
-   ```
-   npm install
-   ```
-   When you clone the project with Git, `npm install` automatically verifies and fills in `assets`. With GitHub's Source ZIP there is no `.git`, so the build skips asset hash verification and does not fetch the login images and videos. For the full login backgrounds, use a Git clone or provide `assets/` yourself.
+### 1. Install dependencies
 
-2. Run the tests:
-   ```
-   npm test
-   ```
+```
+git clone https://github.com/awdrrawd/BC-LCE.git
+cd BC-LCE
+npm ci
+```
 
-   To compare the hooks against the Bondage Club source, you can also run `npm run check:bc -- --bc-dir <BC source folder>`; see [Compatibility](docs/compatibility.md).
+`npm ci` installs exactly what `package-lock.json` lists, as CI does (CI also passes `--ignore-scripts`). Use `npm install` only when you add or upgrade a package.
 
-3. Start the local development server (builds once, then watches and previews):
-   ```
-   npm run dev
-   ```
-   or just double-click `run_dev.bat`.
-4. Install **`loader.local.user.js`** in Tampermonkey (only this one; do not install the production loader at the same time).
-5. Open or reload BC and LCE appears. After you change `src/`, Vite rebuilds automatically, and reloading BC loads the newest build.
+### 2. Checks before committing
+
+The same three steps as the `LCE checks` workflow:
+
+```
+npm run check:i18n   # the shared i18n engine copy matches its record
+npm test             # Node VM tests
+npm run build        # writes dist/
+```
+
+To run a single test file:
+
+```
+node --experimental-vm-modules --test tests/animal.test.mjs
+```
+
+The login images and videos are verified and filled in by `scripts/verify-assets.mjs`, which runs before `npm run build` and `npm run dev` (`npm ci` does not fetch them). GitHub's Source ZIP has no `.git`, so the build skips verification and does not fetch them; use a Git clone or provide `assets/` yourself.
+
+To compare the hooks against the Bondage Club source (see [Compatibility](docs/compatibility.md)):
+
+```
+npm run check:bc -- --bc-dir <BC source folder>
+```
+
+### 3. Test in the game
+
+1. Run `npm run dev` (or double-click `run_dev.bat`). It builds once, then starts watch and preview (`http://localhost:5174`).
+2. Install **[`loader.local.user.js`](https://awdrrawd.github.io/BC-LCE/loader.local.user.js)** in Tampermonkey and disable the production loader (only one may be active).
+3. Open or reload BC. Vite rebuilds when you change `src/`, and reloading BC loads the new build.
+
+LCE uses the `bcModSdk` shipped with BC, so R128 or newer is required.
 
 > The `Access-Control-Allow-Private-Network` header in the Vite config (the PNA plugin) is required;
 > without it Chrome blocks the HTTPS BC page from fetching the bundle from localhost.

@@ -34,7 +34,7 @@ import { observeResponsive, responsiveOwns } from '../../core/responsive-compat.
 // ════════════════════════════════════════════════════════════════════════════
 
 import { getFeature } from '../../core/feature-settings.js';
-import { deepCopy } from '../../core/util.js';
+import { deepCopy, mustNum } from '../../core/util.js';
 import { ArousalExpressionStages, EventExpressions, ActivityTriggers } from './data.js';
 import { echoExpressionEvent } from './qol-rules.js';
 import { reactionEvent } from './reactions.js';
@@ -144,8 +144,6 @@ let notifying = false;       // 引擎正在通知其他模組，此時鉤子必
 const newUniqueId = () => (lastUniqueId = (lastUniqueId + 1) % (Number.MAX_SAFE_INTEGER - 1));
 const isString = (s) => typeof s === 'string';
 const isCharacter = (c) => !!c && typeof c === 'object' && typeof c.MemberNumber !== 'undefined';
-const mustNum = (v, d = 0) => (typeof v === 'number' && !isNaN(v) ? v : d);
-
 /**
  * 引擎是否運作。兩個條件缺一不可：
  *   1. 使用者開了總開關 —— 沒開就完全不碰 BC 的表情系統。

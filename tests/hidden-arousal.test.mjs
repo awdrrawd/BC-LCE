@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { runtime } from './helpers/runtime.mjs';
 
-const source = readFileSync(new URL('../src/features/expressions/hidden-arousal.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const body = source.match(/function shouldHide\(\) \{[\s\S]*?\n\}/)[0];
+async function drawn(screen, character, enabled = true) {
+    const rt = runtime({
+        globals: { CurrentScreen: screen, CurrentCharacter: character },
+        mocks: { 'src/core/feature-settings.js': { getFeature: () => enabled } },
+    });
+    (await rt.load('src/features/expressions/hidden-arousal.js')).installHiddenArousal();
+    let called = false;
+    rt.hooks.get('DrawArousalMeter')([], () => { called = true; });
+    return called;
+}
 
-const shouldHide = (screen, character, enabled = true) =>
-    new Function('getFeature', 'CurrentScreen', 'CurrentCharacter', `${body}\nreturn shouldHide();`)(() => enabled, screen, character);
-
-test('arousal meter is hidden only in the chat room character dialog', () => {
-    assert.equal(shouldHide('ChatRoom', {}), true);
-    assert.equal(shouldHide('ChatRoom', null), false);
-    assert.equal(shouldHide('Appearance', null), false);
-    assert.equal(shouldHide('InformationSheet', null), false);
-    assert.equal(shouldHide('ChatRoom', {}, false), false);
+test('arousal meter is hidden only in the chat room character dialog', async () => {
+    assert.equal(await drawn('ChatRoom', {}), false);
+    assert.equal(await drawn('ChatRoom', null), true);
+    assert.equal(await drawn('Appearance', null), true);
+    assert.equal(await drawn('InformationSheet', null), true);
+    assert.equal(await drawn('ChatRoom', {}, false), true);
 });

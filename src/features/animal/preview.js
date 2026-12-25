@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { getFeature } from '../../core/feature-settings.js';
-import { SLOTS, fallbackCycles, clampCycles, clampDelay, sanitizeAnimalState, findSlotItem, safeClone, applyAnimalState, collectManagedKeys, poseAt } from './actions.js';
+import { SLOTS, fallbackCycles, clampAnimalCycles, clampAnimalDelay, sanitizeAnimalState, findSlotItem, safeClone, applyAnimalState, collectManagedKeys, poseAt } from './actions.js';
 
 const PREVIEW_NAME = 'LCE_AnimalPreview';
 
@@ -33,8 +33,8 @@ export function getTrack(type, mode = '') {
     if (!state1 || !state2) return null;
     return {
         type, slot: SLOTS[type], state1, state2,
-        cycles: clampCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type)),
-        delay: clampDelay(getFeature(`animal${type}${mode}Delay`) || 250),
+        cycles: clampAnimalCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type)),
+        delay: clampAnimalDelay(getFeature(`animal${type}${mode}Delay`) || 250),
     };
 }
 

@@ -100,5 +100,3 @@ export const LOGIN_REQUEST_EVENT = 'lce-login-request';
 // 需要即時反應設定變更的功能改為監聽此事件。detail = { key, value }
 export const SETTING_CHANGED_EVENT = 'lce-setting-changed';
 
-// Compatibility exports for the two decorative login icons.
-export { ICON_PERSON, ICON_LOCK } from '../assets/icons.js';

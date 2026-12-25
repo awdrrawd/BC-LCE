@@ -1,30 +1,26 @@
 import { getFeature } from '../../core/feature-settings.js';
+import { redrawCharacter } from '../../core/util.js';
 import { SETTING_CHANGED_EVENT } from '../../core/constants.js';
-import { createSocketBinding } from '../../core/lifecycle.js';
+import { bindSocketWhenReady } from '../../core/lifecycle.js';
 import { createHook } from '../../core/hooks.js';
-import modApi from '../../modsdk.js';
 import { sendBudget, installSendBudgetHook } from '../../core/send-budget.js';
 import { getAnimTypeFromMsg } from './triggers.js';
 import { getAnimTypeFromActivity, bcarHandlesMessage, bcarHandlesActivity } from './bcar.js';
 import { T } from '../../core/i18n.js';
-import { SLOTS, ANIMAL_TYPES, isModeEnabled, fallbackCycles, clampCycles, clampDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
+import { SLOTS, ANIMAL_TYPES, isModeEnabled, fallbackCycles, clampAnimalCycles, clampAnimalDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
 import { reportOnce } from '../../core/diagnostics.js';
 
 const hook = createHook('animal-animations');
 
 const HIDDEN_MSG_PREFIX = 'LCEAnimalAnim_';
 
-const renderers = new Map(); // id+type -> { timer, char, slot, names, managedKeys, state1, serverSig, startedAt, waitStart, maxLife }
+const animalRenderers = new Map(); // id+type -> { timer, char, slot, names, managedKeys, state1, serverSig, startedAt, waitStart, maxLife }
 
 const MAX_FRAME_WAIT = 3000;   // 單格等不到發送額度的上限；超過就視為過期，定格 A
 const LIFE_SLACK = 3000;       // 整段動畫的存活上限 = total × delay × 2 + 這個緩衝
 const RETRY_MIN = 40;          // 閘門不通過時的最短重試間隔
 const RETRY_JITTER = 40;       // 重試加上隨機抖動，避免多個部位同時醒來
 let autoTriggerInterval = null;
-
-function refreshCharacter(char) {
-    if (typeof CharacterRefresh === 'function') CharacterRefresh(char, false, false);
-}
 
 /**
  * 提交一格物件更新（同 BCAR 的 ChatRoomCharacterItemUpdate）。
@@ -76,7 +72,7 @@ function schedulePendingFinal(r, attempt = 0) {
     entry.timer = setTimeout(() => {
         pendingFinals.delete(r.key);
         // 新的動畫已接手、離開房間、或部位被脫下／換掉：不再補送，不覆蓋別人的變更
-        if (renderers.has(r.key) || globalThis.CurrentScreen !== 'ChatRoom' || !ownsSlot(r)) return;
+        if (animalRenderers.has(r.key) || globalThis.CurrentScreen !== 'ChatRoom' || !ownsSlot(r)) return;
         if (animalItemSignature(findSlotItem(r.char, r.slot)) === r.serverSig) return;
         if (!submitFrame(r)) schedulePendingFinal(r, attempt + 1);
     }, FINAL_RETRY_DELAYS[attempt]);
@@ -108,7 +104,7 @@ function ownsSlot(r) {
 /** 定格在 A 並補送最終狀態；離開畫面、離開房間時共用。 */
 function settleOnA(r, { refresh = true } = {}) {
     applyState(r.char, r.slot, r.state1, r.managedKeys);
-    if (refresh) refreshCharacter(r.char);
+    if (refresh) redrawCharacter(r.char);
     finalSync(r);
 }
 
@@ -121,13 +117,13 @@ function settleOnA(r, { refresh = true } = {}) {
  * 本人播放時每格都送物件更新（見 pushFrame），所以別人不需要安裝 LCE 也看得到；
  * 遠端角色的播放只來自舊版 LCE 送出的 Hidden 觸發封包（見 onAnimalMessage），且從不送封包。
  */
-function startRender(char, type, state1, state2, delay, cycles) {
+function startAnimalRender(char, type, state1, state2, delay, cycles) {
     const id = char.MemberNumber;
     if (!id) return;
 
     const slot = SLOTS[type];
     const key = id + type;
-    const previous = renderers.get(key);
+    const previous = animalRenderers.get(key);
     if (previous) clearTimeout(previous.timer);
     clearPendingFinal(key);
 
@@ -143,19 +139,19 @@ function startRender(char, type, state1, state2, delay, cycles) {
     };
     for (const name of [state1.Name, state2.Name, startItem?.Asset.Name]) if (name) r.names.add(name);
     collectManagedKeys(r.managedKeys, startItem, state1, state2);
-    renderers.set(key, r);
+    animalRenderers.set(key, r);
 
     const total = cycles * 2;
     let frame = 0;
     r.maxLife = total * delay * 2 + LIFE_SLACK;
 
     // 例外或結束時一定要清掉登記，否則該角色之後的動畫會永遠卡住
-    const finish = () => { if (renderers.get(key) === r) renderers.delete(key); };
+    const finish = () => { if (animalRenderers.get(key) === r) animalRenderers.delete(key); };
 
     function step() {
         try {
             // 已被重新觸發或中止取代的舊動畫，絕不再動該部位（也不送封包）
-            if (renderers.get(key) !== r) return;
+            if (animalRenderers.get(key) !== r) return;
 
             // 角色已離開房間：物件已被丟棄，不需要任何處理
             if (char !== globalThis.Player && !(globalThis.ChatRoomCharacter || []).includes(char)) { finish(); return; }
@@ -189,7 +185,7 @@ function startRender(char, type, state1, state2, delay, cycles) {
             }
 
             applyState(char, slot, poseAt(frame, total, state1, state2), r.managedKeys);
-            refreshCharacter(char);
+            redrawCharacter(char);
             // 提交失敗不能默默算成已播放的一格：受控中止，定格 A 並進入補送
             if (char === globalThis.Player && !submitFrame(r)) { settleOnA(r); finish(); return; }
 
@@ -220,19 +216,19 @@ function triggerAnimation(type, { auto = false, mode = '' } = {}) {
     // 自動觸發：使用者脫掉的部位不要被動畫穿回去
     if (auto && !currentItem) return;
 
-    let cycles = clampCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type));
-    let delay = clampDelay(getFeature(`animal${type}${mode}Delay`) || 250);
+    let cycles = clampAnimalCycles(getFeature(`animal${type}${mode}Cycles`), fallbackCycles(type));
+    let delay = clampAnimalDelay(getFeature(`animal${type}${mode}Delay`) || 250);
 
     // Randomize cycles (+/- 1) and delay (+/- 20ms) for a more natural, less rigid feel.
     // 隨機化後再夾限一次，上限與接收端相同。
     const cyclesVary = 1;
-    cycles = clampCycles(cycles - cyclesVary + Math.floor(Math.random() * (cyclesVary * 2 + 1)));
+    cycles = clampAnimalCycles(cycles - cyclesVary + Math.floor(Math.random() * (cyclesVary * 2 + 1)));
 
     const delayVary = 20;
-    delay = clampDelay(delay - delayVary + Math.floor(Math.random() * (delayVary * 2 + 1)));
+    delay = clampAnimalDelay(delay - delayVary + Math.floor(Math.random() * (delayVary * 2 + 1)));
 
     // 本機播放；本人的每一格同時送物件更新，所有人（含沒裝 LCE 的）都看得到
-    startRender(player, type, state1, state2, delay, cycles);
+    startAnimalRender(player, type, state1, state2, delay, cycles);
 }
 
 let lastTriggers = { Ears: Date.now(), Tails: Date.now(), Wings: Date.now() };
@@ -328,14 +324,14 @@ function checkTriggers() {
  */
 export function stopPlayerAnimations() {
     clearAllPendingFinals();   // 別人改了外觀：不再補送，避免覆蓋對方的變更
-    for (const [key, r] of renderers.entries()) {
+    for (const [key, r] of animalRenderers.entries()) {
         if (r.char === globalThis.Player) {
             clearTimeout(r.timer);
-            renderers.delete(key);
+            animalRenderers.delete(key);
             try {
                 if (ownsSlot(r)) {
                     applyState(r.char, r.slot, r.state1, r.managedKeys);
-                    refreshCharacter(r.char);
+                    redrawCharacter(r.char);
                 }
             } catch (e) {
                 console.warn('[LCE] animal abort settle failed', e);
@@ -373,13 +369,13 @@ export function onAnimalMessage(data) {
     if (!dict || !dict.type || !dict.state1 || !dict.state2) return;
     if (!ANIMAL_TYPES.includes(dict.type)) return;
 
-    // 同一個部位再次觸發：永遠以最新一筆為準（startRender 會清掉舊的重新播放）；上限只擋新增的登記
-    if (!renderers.has(id + dict.type) && renderers.size >= 20) return;
+    // 同一個部位再次觸發：永遠以最新一筆為準（startAnimalRender 會清掉舊的重新播放）；上限只擋新增的登記
+    if (!animalRenderers.has(id + dict.type) && animalRenderers.size >= 20) return;
     const char = (globalThis.ChatRoomCharacter || []).find(c => c.MemberNumber === id);
     if (!char) return;
     
-    const delay = clampDelay(dict.delay, 250);
-    const cycles = clampCycles(dict.cycles, 2);
+    const delay = clampAnimalDelay(dict.delay, 250);
+    const cycles = clampAnimalCycles(dict.cycles, 2);
 
     // 資產必須存在於該部位；其餘欄位由共用的 sanitizeAnimalState 驗證（白名單、型別、深度、大小）
     const buildState = s => {
@@ -394,7 +390,7 @@ export function onAnimalMessage(data) {
 
     if (!state1 || !state2) return;
 
-    startRender(char, dict.type, state1, state2, delay, cycles);
+    startAnimalRender(char, dict.type, state1, state2, delay, cycles);
 }
 
 let installed = false;
@@ -404,31 +400,21 @@ export function installAnimalAnimations() {
     installSendBudgetHook();
     
     // Receive network anims & yield when others dress or modify the player
-    const binding = createSocketBinding({
+    bindSocketWhenReady({
         ChatRoomMessage: onAnimalMessage,
         ChatRoomSyncItem: onSyncItem,
         ChatRoomSyncCharacter: onSyncCharacter,
         ChatRoomSyncSingle: onSyncCharacter,
-    });
-    const bind = () => binding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
-    (function wait(n = 240) {
-        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
-            if (n > 0) setTimeout(() => wait(n - 1), 500);
-            return;
-        }
-        bind();
-        try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch (e) { reportOnce('ServerInit hook', e); }
-    })();
+    }, hook);
 
     hook('ChatRoomLeave', 10, (args, next) => {
-        for (const r of renderers.values()) {
+        for (const r of animalRenderers.values()) {
             clearTimeout(r.timer);
             // 定格在 A；被脫下或換掉的部位不動
             try { if (ownsSlot(r)) settleOnA(r, { refresh: false }); }
             catch (e) { console.warn('[LCE] animal finalize failed', e); }
         }
-        renderers.clear();
+        animalRenderers.clear();
         clearAllPendingFinals();   // 離房後補送沒有意義
         return next(args);
     });

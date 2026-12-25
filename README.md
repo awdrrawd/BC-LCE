@@ -134,7 +134,7 @@ src/
   main.js            進入點：重複載入防護，動態載入 app.js
   app.js             登入前必備（全域設定／配色／FUSAM／登入頁）→ 等 BC 核心就緒
                      → 等登入與設定載入 → 依序安裝各功能（每步 safe() 隔離）→ 掛公開 API
-  modsdk.js          內建 bcModSdk（打包進 bundle，不用 @require）
+  modsdk.js          以 LCE 身分向 BC 本體的 bcModSdk 註冊
 
   core/              共用基礎：常數、設定 schema 與儲存、i18n、hook 管理、生命週期、
                      WCE 共存判斷、公開 API、主題 API
@@ -229,30 +229,62 @@ LCE.profileDatabase                 // 共用個資資料庫的名稱與版本�
 LCE.TrustedImageOrigins.normalize(urlOrOrigin)  // 正規化為 https://example.com
 ```
 
+## 協助翻譯與說明文字
+
+插件內的介面文字與設定說明都在 `Translation/<語言>.json`。不必安裝任何工具：
+
+1. 開啟 [LCE 翻譯編輯頁](https://awdrrawd.github.io/BC-LCE/translation/)。
+2. 選擇目標語言並修改（說明文字的 key 多以 `sd_` 開頭，可以用搜尋框篩選）。
+3. 按「複製 JSON 並到 GitHub 編輯」，在 GitHub 全選、貼上。
+4. 按 **Propose changes**，再按 **Create pull request**。沒有寫入權限時，GitHub 會自動替你建立 fork。
+
+保留 `{ok}` 這類佔位符。新增語言時，除了 JSON 還要在 `src/core/i18n.js` 匯入並註冊。
+
 ## 本地測試與建置
 
-需要 Node.js 22.12 以上（CI 使用 Node 24）。
+需要 Node.js 22.12 以上（CI 使用 Node 24）與 Git。
 
-1. 安裝相依套件：
-   ```
-   npm install
-   ```
-   從 Git clone 專案時，`npm install` 後即可自動驗證／補齊 `assets`；若使用 GitHub 的 Source ZIP，因 ZIP 不含 `.git`，建置會跳過素材 hash 驗證，且不會自動抓取登入圖片／影片。需要完整登入背景時請改用 Git clone，或另行提供 `assets/`。
+### 1. 安裝相依套件
 
-2. 執行測試：
-   ```
-   npm test
-   ```
+```
+git clone https://github.com/awdrrawd/BC-LCE.git
+cd BC-LCE
+npm ci
+```
 
-   需要與 Bondage Club 原始碼比對掛鉤時，另可執行 `npm run check:bc -- --bc-dir <BC 原始碼資料夾>`，說明見 [相容性](docs/compatibility.md)。
+`npm ci` 完全依照 `package-lock.json` 安裝，與 CI 一致（CI 另加 `--ignore-scripts`）。只有要新增或升級套件時才使用 `npm install`。
 
-3. 啟動本地開發伺服器（會 build 一次並開始 watch + preview）：
-   ```
-   npm run dev
-   ```
-   或直接雙擊 `run_dev.bat`。
-4. 在 Tampermonkey 安裝 **`loader.local.user.js`**（只裝這一個，別同時裝正式版）。
-5. 開啟 / 重新整理 BC，即可看到 LCE。改動 `src/` 後 Vite 會自動重建，重新整理 BC 就會載入最新版。
+### 2. 提交前檢查
+
+與 `LCE checks` 工作流程相同的三項：
+
+```
+npm run check:i18n   # 共用 i18n 引擎副本是否與紀錄一致
+npm test             # Node VM 測試
+npm run build        # 產出 dist/
+```
+
+只跑單一測試檔：
+
+```
+node --experimental-vm-modules --test tests/animal.test.mjs
+```
+
+登入背景圖片／影片由 `npm run build` 與 `npm run dev` 執行前的 `scripts/verify-assets.mjs` 驗證並補齊（`npm ci` 不會抓素材）。GitHub 的 Source ZIP 不含 `.git`，建置會跳過素材驗證且不抓取登入圖片／影片；需要完整背景請改用 Git clone，或自行提供 `assets/`。
+
+需要與 Bondage Club 原始碼比對掛鉤時（說明見 [相容性](docs/compatibility.md)）：
+
+```
+npm run check:bc -- --bc-dir <BC 原始碼資料夾>
+```
+
+### 3. 在遊戲內測試
+
+1. 執行 `npm run dev`（或雙擊 `run_dev.bat`）。會先 build 一次，再啟動 watch 與 preview（`http://localhost:5174`）。
+2. 在 Tampermonkey 安裝 **[`loader.local.user.js`](https://awdrrawd.github.io/BC-LCE/loader.local.user.js)**，並停用正式版載入器（兩者只能開一個）。
+3. 開啟或重新整理 BC。修改 `src/` 後 Vite 會自動重建，重新整理 BC 即載入新版。
+
+LCE 使用 BC 本體提供的 `bcModSdk`，需要 R128 以上。
 
 > Vite 設定裡的 `Access-Control-Allow-Private-Network` header（PNA plugin）是必要的，
 > 否則 Chrome 會擋下 HTTPS 的 BC 頁面去 fetch localhost 的 bundle。

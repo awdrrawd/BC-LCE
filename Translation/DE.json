@@ -90,6 +90,7 @@
     "storage_plugin_idb_unsupported": "dieser Browser kann keine Datenbanken auflisten",
     "storage_backup_account_excluded": "Aus Datenschutzgründen werden Kontodaten (Kontoliste, Passwörter, Schlüssel) nicht in Sicherungen aufgenommen.",
     "account_list_corrupt": "Die gespeicherte Kontoliste ist beschädigt. Um andere Konten nicht zu überschreiben, wurde nichts gespeichert. Lösche mpl_accounts unter localStorage in der Speicherverwaltung und speichere erneut.",
+    "account_save_failed": "Konto konnte nicht gespeichert werden:",
     "storage_plugin_done": "{ok} erfolgreich, {fail} fehlgeschlagen.",
     "storage_plugin_pending": "Einige Datenbanken wurden geleert, sind aber noch in Benutzung; sie werden nach dem Neuladen entfernt.",
     "storage_plugin_reload": "Warte einige Sekunden auf die Serversynchronisierung und lade dann die Seite neu, damit Plugins keine alten Daten zurückschreiben.",

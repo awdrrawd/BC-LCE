@@ -65,7 +65,7 @@ LCE 本體以 **AGPL-3.0** 授權（見 [LICENSE](./LICENSE)）。
 - **待辦**：上游檔案目前無授權標頭，應請作者補上明確授權；本專案僅在執行期載入、未再散布其原始碼。
 
 ## bcModSdk
-- 由 Jomshir98 提供（`https://github.com/Jomshir98/bondage-club-mod-sdk`），內嵌於 `src/modsdk.js`。
+- 由 Jomshir98 提供（`https://github.com/Jomshir98/bondage-club-mod-sdk`）。**並非內嵌**：使用 Bondage Club 本體載入的 `Scripts/lib/bcmodsdk.min.js`。
 
 ## idb
 - MIT — Copyright (c) 2016, Jake Archibald。經 npm 相依安裝，授權隨套件散布。

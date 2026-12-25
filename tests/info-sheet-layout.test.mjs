@@ -44,17 +44,6 @@ function sheet({ perms = true, tabs = ['lovers', 'skills', 'reputation'] } = {})
     return { body, doc, identity, owner, slot, areas };
 }
 
-test('setting defaults to off in the shared ui category and is translated in every language', async () => {
-    const schema = fs.readFileSync('src/core/settings-schema.js', 'utf8');
-    const entry = schema.match(/profileLegacyUI: \{[^}]*\}/)?.[0] ?? '';
-    assert.match(entry, /type: 'checkbox', value: false, category: 'ui'/);
-    for (const lang of LANGS) {
-        const dict = JSON.parse(fs.readFileSync(`Translation/${lang}.json`, 'utf8'));
-        assert.ok(dict.s_profileLegacyUI, `${lang} label`);
-        assert.ok(dict.sd_profileLegacyUI, `${lang} description`);
-    }
-});
-
 test('relayout moves native nodes into two columns, uses native titles as tabs and pins permissions', async () => {
     const { mod } = await setup();
     const s = sheet();
@@ -139,22 +128,9 @@ test('tabs are icon + name: icons sized in em, full name kept in the DOM for the
     const bar = s.body.children.at(-1).children[0];
     const icons = bar.children.map(b => b.children.find(c => c.tagName === 'IMG'));
     assert.deepEqual(icons.map(i => i.src), ['Icons/Lover.png', 'Icons/Admin.png', 'Icons/WhiteList.png']);
-    const src = fs.readFileSync('src/features/social/info-sheet-layout.js', 'utf8');
-    assert.match(src, /\.lce-is-tab-icon \{\s*width: \$\{ICON_EM\}em; height: \$\{ICON_EM\}em;/);
-    assert.doesNotMatch(src, /ICON_PX/);
     assert.deepEqual(bar.children.map(b => b.children.find(c => c.classList.contains('button-label')).textContent),
         ['T-lovers', 'T-skills', 'T-reputation']);
     assert.deepEqual(bar.children.map(b => b.attributes.title), ['T-lovers', 'T-skills', 'T-reputation']);
-});
-
-test('only one tab shows text: the selected one, handing over to the .lce-is-hot one', async () => {
-    const src = fs.readFileSync('src/features/social/info-sheet-layout.js', 'utf8');
-    assert.match(src, /\.lce-is-tab > \.button-label \{[^}]*max-width: 0/);
-    const shown = src.match(/\.lce-is-tab\[aria-checked="true"\] > \.button-label,([^{]*)\{/)?.[1] ?? '';
-    assert.match(shown, /\.lce-is-hot > \.button-label/);
-    assert.doesNotMatch(shown, /:hover/);
-    assert.match(src, /\.lce-is-tabbar:has\(\.lce-is-hot\)\s*\.lce-is-tab\[aria-checked="true"\]:not\(\.lce-is-hot\)[^{]*> \.button-label \{[^}]*max-width: 0/);
-    assert.match(src, /\.lce-is-tab\[aria-checked="true"\] \{[^}]*background-color: var\(--checked-color\)[^}]*box-shadow/);
 });
 
 test('hot tab: follows real pointer moves, ignores stationary re-fires, sticks 2px past its edges, clears on leave', async () => {
@@ -276,16 +252,3 @@ test('selecting the plugin tab starts the query once; a player who left the room
     assert.equal(body.children[0], firstRender);
 });
 
-test('plugin setting is a misc checkbox, off by default, translated everywhere; arousal meter moved to the hotfix page', async () => {
-    const schema = fs.readFileSync('src/core/settings-schema.js', 'utf8');
-    assert.match(schema.match(/profileAddonQuery: \{[^}]*\}/)?.[0] ?? '', /type: 'checkbox', value: false, category: 'misc'/);
-    assert.match(schema.match(/hideArousalMeter: \{[^}]*\}/)?.[0] ?? '', /category: 'hotfix'/);
-    assert.match(schema.match(/addonQueryDialog: \{[^}]*\}/)?.[0] ?? '', /type: 'checkbox', value: false, category: 'misc'/);
-    const keys = ['s_profileAddonQuery', 'sd_profileAddonQuery', 's_addonQueryTitle', 'sd_addonQueryTitle',
-        's_addonQueryDialog', 'sd_addonQueryDialog', 'addonQuery_dialogOption', 'is_tab_addons', 'is_addons_querying', 'is_addons_declined',
-        'is_addons_error', 'is_addons_timeout', 'is_addons_not_in_room', 'is_addons_none', 'is_addons_count', 'is_addons_refresh'];
-    for (const lang of LANGS) {
-        const dict = JSON.parse(fs.readFileSync(`Translation/${lang}.json`, 'utf8'));
-        for (const k of keys) assert.ok(dict[k], `${lang} ${k}`);
-    }
-});

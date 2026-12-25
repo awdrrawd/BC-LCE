@@ -1,4 +1,5 @@
 import { createHook } from '../core/hooks.js';
+import { redrawCharacter } from '../core/util.js';
 import { getFeature } from '../core/feature-settings.js';
 import { observeResponsive, responsiveOwns } from '../core/responsive-compat.js';
 import { T } from '../core/i18n.js';
@@ -7,9 +8,7 @@ import { captureFace, releaseCachedFace } from './expressions/face-cache.js';
 import { emoticonExpression, emoticonDuration, echoSound } from './expressions/qol-rules.js';
 import { getSpeechDuration, isSimpleChat } from './expressions/char-talk.js';
 import { drawAlternatingPetsuit } from './petsuit-render.js';
-import { createSocketBinding } from '../core/lifecycle.js';
-import modApi from '../modsdk.js';
-import { reportOnce } from '../core/diagnostics.js';
+import { bindSocketWhenReady } from '../core/lifecycle.js';
 
 const hook = createHook('chat-qol');
 let installed = false;
@@ -73,10 +72,10 @@ const PETSUIT_MIN_DELAY = 100;
 const PETSUIT_MAX_DELAY = 1000;
 const PETSUIT_MAX_CYCLES = 20;
 const NET_MIN_STEP = 350;
-const renderers = new Map();   // MemberNumber -> { char, start, delay, until, timer }
+const petsuitRenderers = new Map();   // MemberNumber -> { char, start, delay, until, timer }
 
-const clampDelay = v => Math.max(PETSUIT_MIN_DELAY, Math.min(PETSUIT_MAX_DELAY, Math.round(Number(v)) || 350));
-const clampCycles = v => Math.max(1, Math.min(PETSUIT_MAX_CYCLES, Math.round(Number(v)) || 4));
+const clampPetsuitDelay = v => Math.max(PETSUIT_MIN_DELAY, Math.min(PETSUIT_MAX_DELAY, Math.round(Number(v)) || 350));
+const clampPetsuitCycles = v => Math.max(1, Math.min(PETSUIT_MAX_CYCLES, Math.round(Number(v)) || 4));
 const wearsPetsuit = c => !!c?.Appearance?.some(i => /petsuit|pet suit|宠物服上/i.test(i.Asset?.Name ?? ''));
 
 function sendPetsuitMessage(payload) {
@@ -86,38 +85,34 @@ function sendPetsuitMessage(payload) {
     } catch (e) { console.warn('🐈‍⬛ [LCE]', '寵物服同步訊息送出失敗:', e); }
 }
 
-function refreshCharacter(char) {
-    if (typeof CharacterRefresh === 'function') CharacterRefresh(char, false, false);   // 純本地重繪，不上傳
-}
-
-function startRender(char, delay, cycles, now = Date.now()) {
+function startPetsuitRender(char, delay, cycles, now = Date.now()) {
     const id = char?.MemberNumber;
     if (id == null) return;
-    cancelLater(renderers.get(id)?.timer);
+    cancelLater(petsuitRenderers.get(id)?.timer);
     const entry = { char, start: now, delay, until: now + delay * cycles * 2, timer: null };
-    renderers.set(id, entry);
-    refreshCharacter(char);
-    stepRender(id, entry);
+    petsuitRenderers.set(id, entry);
+    redrawCharacter(char);
+    stepPetsuitRender(id, entry);
 }
 
 // 每個相位交替處重繪一次，到期收尾；沒有輪詢。
-function stepRender(id, entry) {
+function stepPetsuitRender(id, entry) {
     const now = Date.now();
-    if (renderers.get(id) !== entry) return;
-    if (now >= entry.until || !wearsPetsuit(entry.char)) { stopRender(id); return; }
+    if (petsuitRenderers.get(id) !== entry) return;
+    if (now >= entry.until || !wearsPetsuit(entry.char)) { stopPetsuitRender(id); return; }
     entry.timer = later(() => {
-        if (renderers.get(id) !== entry) return;
-        if (Date.now() < entry.until) refreshCharacter(entry.char);
-        stepRender(id, entry);
+        if (petsuitRenderers.get(id) !== entry) return;
+        if (Date.now() < entry.until) redrawCharacter(entry.char);
+        stepPetsuitRender(id, entry);
     }, entry.start + (Math.floor((now - entry.start) / entry.delay) + 1) * entry.delay - now);
 }
 
-function stopRender(id) {
-    const entry = renderers.get(id);
+function stopPetsuitRender(id) {
+    const entry = petsuitRenderers.get(id);
     if (!entry) return;
     cancelLater(entry.timer);
-    renderers.delete(id);
-    refreshCharacter(entry.char);
+    petsuitRenderers.delete(id);
+    redrawCharacter(entry.char);
 }
 
 /** 其他玩家送來的 Hidden 訊息。對方沒裝或我們沒開此功能時一律忽略。 */
@@ -127,27 +122,17 @@ export function onPetsuitMessage(data) {
     if (!Number.isSafeInteger(id) || id === globalThis.Player?.MemberNumber) return;
     const msg = Array.isArray(data.Dictionary) ? data.Dictionary.find(t => t?.message)?.message : data.Dictionary?.message;
     if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'Stop') { stopRender(id); return; }
+    if (msg.type === 'Stop') { stopPetsuitRender(id); return; }
     if (msg.type !== 'Start') return;
     // 是否交互晃動由發送者的設定決定；對方停用就維持普通擺動，不做本地渲染。
-    if (msg.alternate !== true) { stopRender(id); return; }
+    if (msg.alternate !== true) { stopPetsuitRender(id); return; }
     const char = (globalThis.ChatRoomCharacter ?? []).find(c => c.MemberNumber === id);
     if (!char || !wearsPetsuit(char)) return;
-    startRender(char, clampDelay(msg.delay), clampCycles(msg.cycles));
+    startPetsuitRender(char, clampPetsuitDelay(msg.delay), clampPetsuitCycles(msg.cycles));
 }
 
 export function installPetsuitSync() {
-    const binding = createSocketBinding({ ChatRoomMessage: onPetsuitMessage });
-    const bind = () => binding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
-    (function wait(n = 240) {
-        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
-            if (n > 0) setTimeout(() => wait(n - 1), 500);
-            return;
-        }
-        bind();
-        try { modApi.hookFunction('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; }); }
-        catch (e) { reportOnce('ServerInit hook', e); }
-    })();
+    bindSocketWhenReady({ ChatRoomMessage: onPetsuitMessage }, hook);
 }
 
 function canAnimate() {
@@ -163,17 +148,17 @@ export function stopPetsuitAnimation(restore = true) {
     animation = null;
     cancelLater(previous.timer);
     releaseFaceHold('LcePetsuit');
-    if (previous.player?.MemberNumber != null) stopRender(previous.player.MemberNumber);
+    if (previous.player?.MemberNumber != null) stopPetsuitRender(previous.player.MemberNumber);
     if (Date.now() < previous.until) sendPetsuitMessage({ type: 'Stop' });
     if (restore && globalThis.Player === previous.player) restoreQolPose(previous.pose);
-    refreshCharacter(previous.player);   // 拿掉合成的畫布；不上傳外觀（避免把還掛著 >.< 的快照送出去）
+    redrawCharacter(previous.player);   // 拿掉合成的畫布；不上傳外觀（避免把還掛著 >.< 的快照送出去）
 }
 
 export function togglePetsuitAnimation() {
     if (animation) { stopPetsuitAnimation(); return; }
     if (!canAnimate()) return;
-    const delay = clampDelay(getFeature('petsuitAnimationDelay'));
-    const cycles = clampCycles(getFeature('petsuitAnimationCycles'));
+    const delay = clampPetsuitDelay(getFeature('petsuitAnimationDelay'));
+    const cycles = clampPetsuitCycles(getFeature('petsuitAnimationCycles'));
     const duration = delay * cycles * 2;
     // 網路姿勢（沒裝 LCE 的人看到的）降速；總時長與本地渲染一致。
     const netStep = Math.max(delay, NET_MIN_STEP);
@@ -186,7 +171,7 @@ export function togglePetsuitAnimation() {
         Poses: Array.from({ length: netSteps }, (_, i) => ({ Pose: [poses[i % 2], ...lower], Duration: netStep })),
     });
     const alternate = !!getFeature('petsuitAlternate');
-    if (alternate) startRender(Player, delay, cycles);
+    if (alternate) startPetsuitRender(Player, delay, cycles);
     sendPetsuitMessage({ type: 'Start', delay, cycles, alternate });
 }
 
@@ -314,14 +299,14 @@ export function installChatQol() {
     });
     hook('ChatRoomLeave', 50, (args, next) => { 
         stopPetsuitAnimation(); 
-        renderers.clear(); 
+        petsuitRenderers.clear(); 
         cancelLater(mouthDelayTimer);
         mouthDelayTimer = null;
         return next(args); 
     });
     hook('CharacterAppearanceBuildCanvas', 10, (args, next) => {
         const character = args[0];
-        const entry = renderers.get(character?.MemberNumber);
+        const entry = petsuitRenderers.get(character?.MemberNumber);
         if (!entry || entry.char !== character || Date.now() >= entry.until || !wearsPetsuit(character)) return next(args);
         if (character === globalThis.Player && (!animation || !canAnimate())) return next(args);
         try {
@@ -329,7 +314,7 @@ export function installChatQol() {
             return drawAlternatingPetsuit(character, raisedLeft, () => next(args));
         } catch (error) {
             // A changed drawing API must not leave the character half-rendered.
-            renderers.delete(character.MemberNumber);
+            petsuitRenderers.delete(character.MemberNumber);
             if (character === globalThis.Player) stopPetsuitAnimation(false);
             return next(args);
         }

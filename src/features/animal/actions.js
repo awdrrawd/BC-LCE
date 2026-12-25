@@ -23,13 +23,13 @@ export const MIN_DELAY = 100;
 export const MAX_DELAY = 2000;
 
 /** 夾限循環次數；非有限數字時用 fallback。 */
-export function clampCycles(value, fallback = 1) {
+export function clampAnimalCycles(value, fallback = 1) {
     const n = Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(1, Math.min(MAX_CYCLES, n));
 }
 
 /** 夾限延遲；非有限數字時用 fallback。 */
-export function clampDelay(value, fallback = 250) {
+export function clampAnimalDelay(value, fallback = 250) {
     const n = Number.isFinite(value) ? Math.round(value) : fallback;
     return Math.max(MIN_DELAY, Math.min(MAX_DELAY, n));
 }
@@ -210,8 +210,8 @@ export function buildBcarPatch(player, type, mode, assetExists = () => true) {
     return {
         [`animal${type}${mode}State1`]: state1,
         [`animal${type}${mode}State2`]: state2,
-        [`animal${type}${mode}Cycles`]: clampCycles(Math.ceil(frames / 2), fallbackCycles(type)),
-        [`animal${type}${mode}Delay`]: clampDelay(parseInt(source[`${prefix}Delay`], 10)),
+        [`animal${type}${mode}Cycles`]: clampAnimalCycles(Math.ceil(frames / 2), fallbackCycles(type)),
+        [`animal${type}${mode}Delay`]: clampAnimalDelay(parseInt(source[`${prefix}Delay`], 10)),
     };
 }
 

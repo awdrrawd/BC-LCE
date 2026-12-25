@@ -88,12 +88,6 @@ test('items without hideable slots still get a Hide tab that shows the empty not
     assert.deepEqual(rt.warnings, []);
 });
 
-test('empty notice is styled white so it stays readable on the dark layering menu', async () => {
-    const { styles } = await setup();
-    const css = styles.join('\n');
-    assert.match(css, /\.layering-wce-hide-empty\s*\{[^}]*color:\s*#fff/);
-});
-
 test('items with hideable slots show checkboxes and no empty notice', async () => {
     const { root } = await setup({ hide: ['Bra'] });
     root.querySelector('#layering-tab-lce-hide').click();

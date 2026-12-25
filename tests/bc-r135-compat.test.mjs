@@ -22,5 +22,5 @@ test('R135: theme hooks forward the trailing canvas argument of DrawRect / DrawE
 });
 
 test('R135: LoginLoad hook awaits the async BC function before touching the DOM', () => {
-  assert.match(read('src/loginpage/index.js'), /hookFunction\('LoginLoad', 0, async \(args, next\) => \{\s*const r = await next\(args\)/);
+  assert.match(read('src/loginpage/index.js'), /'LoginLoad',[^\n]*async[\s\S]{0,120}?await next\(/);
 });

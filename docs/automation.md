@@ -5,7 +5,7 @@
 | 工作流程 | 觸發 | 內容 |
 | --- | --- | --- |
 | `LCE checks`（`checks.yml`）→ `Test and build` | PR、手動 | `check:i18n`、`npm test`、`npm run build`；另建置 PR 的 base SHA，比較全部 JS 的原始與 gzip 大小並貼成 PR 留言（fork 與 Dependabot 沒有寫入權限時略過，結果仍在 Job Summary）。大小變化僅報告，不阻擋合併；base 建置失敗仍會讓檢查失敗，避免顯示不完整比較。手動執行只有絕對值。不部署、不需額外 secrets |
-| `Deploy GitHub Pages`（`static.yml`） | push 到 `main`、手動 | 先 `check:i18n`、測試、建置，再把 `dist/` 部署到 GitHub Pages。`dist/` 包含 `loader.user.js`、`assets/` 與互動式架構圖 [`lce-architecture.html`](https://awdrrawd.github.io/BC-LCE/lce-architecture.html)。`cancel-in-progress: false`，避免新推送中途取消部署 |
+| `Deploy GitHub Pages`（`static.yml`） | push 到 `main`、手動 | 先 `check:i18n`、測試、建置，再把 `dist/` 部署到 GitHub Pages。`dist/` 包含 `loader.user.js`、`loader.local.user.js`、`assets/`、[翻譯編輯頁](https://awdrrawd.github.io/BC-LCE/translation/)（`translation/`）與互動式架構圖 [`lce-architecture.html`](https://awdrrawd.github.io/BC-LCE/lce-architecture.html)。`cancel-in-progress: false`，避免新推送中途取消部署 |
 | `BC compatibility`（`bc-compat.yml`） | 週一 09:07（台北）、手動 | 步驟在 Bondage-College-Mirror 的共用 workflow：比對 BC 程式碼鏡像與 `scripts/bc-compat-baseline.json`，有差異時開一個 `bc-compat` issue，差異內容改變時更新並留言，差異消失後自動關閉（`scripts/bc-compat-issue.mjs`）。不擋 PR 或部署。細節見 [相容性](./compatibility.md) |
 | `Security checks`（`security.yml`） | 週一 09:30（台北）、PR、push 到 `main`、手動 | `npm audit`、CodeQL（JavaScript），PR 另有 dependency review。CodeQL 警報在 Security 分頁查看 |
 | `Dependabot` | 週六 08:07（台北） | npm 與 GitHub Actions 相依更新，小版本與修補版合併成一個 PR，新版本發布滿 7 天才提出（安全性更新不受影響） |
@@ -26,9 +26,8 @@
 
 - `dist/` 不進 Git，一律由 CI 生成。
 - `main.js` 是固定入口（loader 以 `?v=<時間>` 取新）；`app` chunk 與圖片／影片輸出都採 content hash（見 `vite.config.js`）。**部署時舊 chunk 要保留一段時間**，讓仍快取舊 `main.js` 的分頁還能載入。
-- 正式版 loader 只有根目錄的 `loader.user.js` 一份，由 `vite.config.js` 的 `emit-loader` 在建置時原樣輸出到 `dist/`；`loader.local.user.js` 只給本機開發，不部署。loader 採獨立版本，只有載入機制變更時才手動更新，build／dev 不會改寫它的 `@version`。
+- 正式版 loader 只有根目錄的 `loader.user.js` 一份，由 `vite.config.js` 的 `emit-static-files` 在建置時原樣輸出到 `dist/`；本機開發用的 `loader.local.user.js` 也一併部署，方便用網址安裝。loader 採獨立版本，只有載入機制變更時才手動更新，build／dev 不會改寫它的 `@version`。
 - Vite 設定的 `Access-Control-Allow-Private-Network` header 是必要的，否則 Chrome 會擋下 HTTPS 的 BC 頁面去 fetch localhost 的 bundle。
-- 建置會顯示內嵌第三方 bcmodsdk 的 CommonJS exports／ESM 提示；這是第三方程式，不影響建置。
 
 ## 素材與 Source ZIP
 
@@ -49,4 +48,4 @@ npm run check:i18n   # 離線檢查本地副本與記錄相符且 API 完整（C
 
 ## 內建的第三方程式
 
-`src/modsdk.js`（bcModSdk 1.2.0）與 `core/responsive-compat.js`（最初取自 Responsive，現由 LCE 維護）是外來來源的程式，保留理由見 [架構與維護指南](./architecture.md)。授權見 [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md)。
+`core/responsive-compat.js`（最初取自 Responsive，現由 LCE 維護）是外來來源的程式，保留理由見 [架構與維護指南](./architecture.md)。授權見 [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md)。

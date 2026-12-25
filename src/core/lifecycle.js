@@ -54,6 +54,25 @@ export function createSocketBinding(handlers) {
     };
 }
 
+/**
+ * Bind socket handlers once ServerSocket exists (polls every 500 ms, about 2 minutes), then
+ * rebind after every ServerInit, which may replace the socket.
+ * `hook` is the caller's hook registrar so its failure reporting and runtime gate still apply.
+ */
+export function bindSocketWhenReady(handlers, hook, onTimeout) {
+    const binding = createSocketBinding(handlers);
+    const bind = () => binding.bind(typeof ServerSocket === 'undefined' ? null : ServerSocket);
+    (function wait(n = 240) {
+        if (typeof ServerSocket === 'undefined' || !ServerSocket) {
+            if (n > 0) setTimeout(() => wait(n - 1), 500);
+            else onTimeout?.();
+            return;
+        }
+        bind();
+        hook('ServerInit', 10, (args, next) => { const r = next(args); bind(); return r; });
+    })();
+}
+
 /** Catch synchronous and asynchronous installation failures without delaying unrelated features. */
 export function runSafely(label, install) {
     const failed = error => console.warn('🐈‍⬛ [LCE]', `初始化步驟「${label}」失敗:`, error);
