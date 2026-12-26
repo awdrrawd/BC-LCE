@@ -12,6 +12,22 @@
 
 載入器只負責從 GitHub Pages 載入最新的 `assets/main.js`，所以更新插件不需要重新安裝載入器。
 
+### 書籤安裝
+
+新增一個書籤，把下面整行貼到「網址」欄位；進入 BC 後點一下該書籤即可載入（重新整理後需再點一次）。
+
+```javascript
+javascript:(function(){import('https://awdrrawd.github.io/BC-LCE/assets/main.js?v='+Date.now());})();
+```
+
+### 瀏覽器控制台
+
+進入 BC 後按 F12 → Console，貼上下方程式碼。
+
+```javascript
+import(`https://awdrrawd.github.io/BC-LCE/assets/main.js?v=${Date.now()}`);
+```
+
 > **與 WCE 資料互通**：刻意沿用 WCE 的 `ExtensionSettings` 鍵與欄位名（衣櫃 `FBCWardrobe`、圖層隱藏 `WCEOverrides` + `item.Property.wceOverrideHide`），裝過 WCE 的存檔可直接讀取。
 >
 > **WCE 共存**：當 WCE 已載入且對應功能開啟時，LCE 會讓出重複的功能，不會同時執行兩份；WCE 關閉該功能時，LCE 才接手。細節與已知限制見 [相容性](docs/compatibility.md)。

@@ -12,6 +12,22 @@ A **mega-addon** for Bondage Club that bundles and refines interface theming, in
 
 The loader only fetches the latest `assets/main.js` from GitHub Pages, so updating LCE never requires reinstalling the loader.
 
+### Bookmarklet
+
+Create a bookmark and paste the whole line below into its URL field. Click it once BC is open (click again after a reload).
+
+```javascript
+javascript:(function(){import('https://awdrrawd.github.io/BC-LCE/assets/main.js?v='+Date.now());})();
+```
+
+### Browser console
+
+In BC, press F12 → Console and paste the line below.
+
+```javascript
+import(`https://awdrrawd.github.io/BC-LCE/assets/main.js?v=${Date.now()}`);
+```
+
 > **Data compatible with WCE.** LCE deliberately reuses WCE's `ExtensionSettings` keys and field names (wardrobe `FBCWardrobe`, layer hiding `WCEOverrides` + `item.Property.wceOverrideHide`), so saves from accounts that used WCE can be read directly.
 >
 > **Coexistence with WCE.** When WCE is loaded and the matching feature is enabled, LCE steps aside instead of running a duplicate. LCE takes over only when WCE has that feature turned off. See [Compatibility](docs/compatibility.md) for details and known limits (the document is written in Traditional Chinese).
