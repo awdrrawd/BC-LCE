@@ -1010,6 +1010,24 @@ test('already imported states without Difficulty or Color apply to protected BC 
     assert.equal('Craft' in item, false);
 });
 
+test('renamed assets play through on the first trigger', async () => {
+    // 比照服裝拓展的改名相容：AssetGet 把舊名稱轉到新名稱，穿上的是新名稱
+    const resolve = name => (name === 'B_old' ? 'B' : name);
+    const player = { MemberNumber: 1, Appearance: [makeItem('A')] };
+    const { mod, remote, run } = await animalRuntime({ player, globals: {
+        AssetGet: (_g, _slot, name) => ({ Name: resolve(name) }),
+        InventoryWear: (char, name, _slot, color) => {
+            const item = makeItem(resolve(name), { Color: color });
+            char.Appearance = [item];
+            return item;
+        },
+    } });
+    mod.onAnimalMessage(packet({ Name: 'A' }, { Name: 'B_old' }));
+    assert.equal(remote.Appearance[0].Asset.Name, 'B');
+    run();
+    assert.equal(remote.Appearance[0].Asset.Name, 'A');
+});
+
 test('LCE yields to BCAR only for events BCAR actually handles', async () => {
     const player = { MemberNumber: 1, Appearance: [], BCAR: { bcarSettings: {
         earWigglingEnable: true, earEmoteEnable: true, earsDefault: { ears1: 'A', ears2: 'B' },
