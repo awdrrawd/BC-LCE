@@ -288,8 +288,8 @@ async function openAnimalCopy() {
 
 /** 只套用目前部位、目前觸發方式。 */
 function applyBcar() {
-    const exists = (slot, name) => typeof AssetGet !== 'function' || !!AssetGet(Player.AssetFamily, slot, name);
-    const patch = buildBcarPatch(globalThis.Player, currentAnimalType(), animalMode, exists);
+    const getAsset = (slot, name) => (typeof AssetGet !== 'function' ? {} : AssetGet(Player.AssetFamily, slot, name));
+    const patch = buildBcarPatch(globalThis.Player, currentAnimalType(), animalMode, getAsset);
     animalNotice = patch && updateSettings(patch) ? 'animal_bcar_done' : 'animal_bcar_none';
     currentSetting = '';
 }
