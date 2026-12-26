@@ -7,7 +7,7 @@ import { sendBudget, installSendBudgetHook } from '../../core/send-budget.js';
 import { getAnimTypeFromMsg } from './triggers.js';
 import { getAnimTypeFromActivity, bcarHandlesMessage, bcarHandlesActivity } from './bcar.js';
 import { T } from '../../core/i18n.js';
-import { SLOTS, ANIMAL_TYPES, isModeEnabled, fallbackCycles, clampAnimalCycles, clampAnimalDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt } from './actions.js';
+import { SLOTS, ANIMAL_TYPES, isModeEnabled, fallbackCycles, clampAnimalCycles, clampAnimalDelay, sanitizeAnimalState, findSlotItem, applyAnimalState as applyState, animalItemSignature, collectManagedKeys, poseAt, resolveAssetName } from './actions.js';
 import { reportOnce } from '../../core/diagnostics.js';
 
 const hook = createHook('animal-animations');
@@ -123,6 +123,9 @@ function startAnimalRender(char, type, state1, state2, delay, cycles) {
 
     const slot = SLOTS[type];
     const key = id + type;
+    // 已經存下來的舊名稱（例如舊版匯入的 BCAR 資料）在播放前轉成實際名稱
+    state1 = resolveAssetName(state1, slot, char.AssetFamily);
+    state2 = resolveAssetName(state2, slot, char.AssetFamily);
     const previous = animalRenderers.get(key);
     if (previous) clearTimeout(previous.timer);
     clearPendingFinal(key);

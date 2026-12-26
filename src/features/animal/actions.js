@@ -143,6 +143,15 @@ function completeAnimalState(state, asset) {
     return state;
 }
 
+/**
+ * 把狀態裡的名稱換成遊戲實際會穿上的名稱。服裝拓展會讓 AssetGet 把舊名稱（例如 `…_Luzi`）
+ * 轉到新名稱；沿用舊名稱比對的話，穿上後會被誤判為「已被換掉」而中止播放。
+ */
+export function resolveAssetName(state, slot, family = 'Female3DCG') {
+    const name = typeof AssetGet === 'function' ? AssetGet(family, slot, state.Name)?.Name : undefined;
+    return name && name !== state.Name ? { ...state, Name: name } : state;
+}
+
 /** structuredClone 遇到不可複製的第三方欄位會拋例外；這裡回傳 undefined 讓呼叫端略過該欄位。 */
 export function safeClone(value) {
     try { return structuredClone(value); }
@@ -216,7 +225,9 @@ export function buildBcarPatch(player, type, mode, getAsset = () => ({})) {
         if (property && typeof property === 'object') raw.Property = property;
         else if (Number.isInteger(typed)) raw.Property = { TypeRecord: { typed } };
         const state = sanitizeAnimalState(safeClone(raw));
-        return state && completeAnimalState(state, asset);
+        if (!state) return null;
+        if (asset.Name) state.Name = asset.Name;   // 匯入時就存新名稱
+        return completeAnimalState(state, asset);
     };
     const state1 = buildState(1), state2 = buildState(2);
     if (!state1 || !state2) return null;
