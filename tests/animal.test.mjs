@@ -980,6 +980,36 @@ test('BCAR import covers only the requested part and converts frame count to cyc
     assert.equal(buildBcarPatch(player, 'Tails', ''), null);
 });
 
+test('BCAR import fills missing item fields without touching user settings', async () => {
+    const { rt } = await animalRuntime();
+    const { buildBcarPatch } = await rt.load('src/features/animal/actions.js');
+    const player = { ExtensionSettings: { BCAR: { bcarSettings: {
+        earsDefault: { ears1: 'A', ears2: 'B', earsColor1: ['#123456'], earsProperty1: { LayerOverrides: [{ DrawingLeft: { '': 5 } }] } },
+    } } } };
+    const patch = buildBcarPatch(player, 'Ears', '', () => ({ Difficulty: 3, DefaultColor: ['Default'] }));
+    const { animalEarsState1: a, animalEarsState2: b } = patch;
+    assert.equal(a.Difficulty, 3);
+    assert.equal(a.Color[0], '#123456');
+    assert.equal(a.Property.LayerOverrides[0].DrawingLeft[''], 5);
+    assert.equal(b.Difficulty, 3);
+    assert.equal(b.Color[0], 'Default');
+});
+
+test('already imported states without Difficulty or Color apply to protected BC items', async () => {
+    const { rt } = await animalRuntime();
+    const { applyAnimalState } = await rt.load('src/features/animal/actions.js');
+    // 比照 R135 的 AppearanceItem：必要欄位不可刪除、不可清空
+    const guarded = new Set(['Asset', 'Color', 'Difficulty', 'Property']);
+    const item = new Proxy({ Asset: { Name: 'A', Group: { Name: 'HairAccessory2' } }, Color: ['#fff'], Difficulty: 4, Property: {}, Craft: { Name: 'n' } }, {
+        set(target, key, value) { assert.ok(value != null || !guarded.has(key), `nullish ${key}`); target[key] = value; return true; },
+        deleteProperty(target, key) { assert.ok(!guarded.has(key), `delete ${key}`); return delete target[key]; },
+    });
+    applyAnimalState({ Appearance: [item] }, 'HairAccessory2', { Name: 'A' }, new Set());
+    assert.equal(item.Difficulty, 4);
+    assert.equal(item.Color[0], '#fff');
+    assert.equal('Craft' in item, false);
+});
+
 test('LCE yields to BCAR only for events BCAR actually handles', async () => {
     const player = { MemberNumber: 1, Appearance: [], BCAR: { bcarSettings: {
         earWigglingEnable: true, earEmoteEnable: true, earsDefault: { ears1: 'A', ears2: 'B' },

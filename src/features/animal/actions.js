@@ -43,6 +43,9 @@ export const ANIMAL_STATE_KEYS = Object.freeze([
     'Rotate', 'Resize', 'Layer'
 ]);
 
+// BC（R135 起）不允許刪除或清空的物件欄位；舊資料沒帶時不能當成「要移除」。
+const REQUIRED_ITEM_KEYS = new Set(['Property', 'Difficulty']);
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_DEPTH = 6;
 const MAX_NODES = 300;
@@ -130,6 +133,16 @@ export function sanitizeAnimalState(raw) {
     return JSON.stringify(state).length <= MAX_STATE_JSON ? state : null;
 }
 
+/**
+ * 補齊舊資料缺少的必要欄位（BCAR 沒有存 Difficulty，顏色也可能缺）。
+ * 只填空缺，已經有的顏色、Property（座標、變形等）一律不動。
+ */
+function completeAnimalState(state, asset) {
+    state.Color ??= Array.isArray(asset.DefaultColor) ? [...asset.DefaultColor] : 'Default';
+    state.Difficulty ??= asset.Difficulty ?? 0;
+    return state;
+}
+
 /** structuredClone 遇到不可複製的第三方欄位會拋例外；這裡回傳 undefined 讓呼叫端略過該欄位。 */
 export function safeClone(value) {
     try { return structuredClone(value); }
@@ -187,7 +200,7 @@ const BCAR_PREFIX = { Ears: 'ears', Tails: 'tails', Wings: 'wings' };
  * BCAR 的 1 = 主要（靜止）、2 = 次要（擺動），與 LCE 的 State1/2 同向。
  * BCAR 的次數是「畫面數」，LCE 的一個循環是兩個畫面。
  */
-export function buildBcarPatch(player, type, mode, assetExists = () => true) {
+export function buildBcarPatch(player, type, mode, getAsset = () => ({})) {
     const settings = player?.BCAR?.bcarSettings ?? player?.ExtensionSettings?.BCAR?.bcarSettings;
     const prefix = BCAR_PREFIX[type];
     const source = settings?.[`${prefix}Default`];
@@ -195,13 +208,15 @@ export function buildBcarPatch(player, type, mode, assetExists = () => true) {
 
     const buildState = n => {
         const name = source[`${prefix}${n}`];
-        if (!name || !assetExists(SLOTS[type], name)) return null;
+        const asset = name && getAsset(SLOTS[type], name);
+        if (!asset) return null;
         const raw = { Name: name, Color: source[`${prefix}Color${n}`] };
         const property = source[`${prefix}Property${n}`];
         const typed = source[`${prefix}State${n}`];   // 只有翅膀有
         if (property && typeof property === 'object') raw.Property = property;
         else if (Number.isInteger(typed)) raw.Property = { TypeRecord: { typed } };
-        return sanitizeAnimalState(safeClone(raw));
+        const state = sanitizeAnimalState(safeClone(raw));
+        return state && completeAnimalState(state, asset);
     };
     const state1 = buildState(1), state2 = buildState(2);
     if (!state1 || !state2) return null;
@@ -249,11 +264,12 @@ export function applyAnimalState(char, slot, state, managedPropertyKeys) {
         item = InventoryWear(char, state.Name, slot, state.Color, undefined, undefined, undefined, false);
         if (!item) return;
     } else {
-        item.Color = Array.isArray(state.Color) ? [...state.Color] : state.Color;
+        // 已經存下來的舊資料可能沒有顏色：保留物件原本的顏色
+        if (state.Color !== undefined) item.Color = Array.isArray(state.Color) ? [...state.Color] : state.Color;
     }
 
     for (const key of ANIMAL_STATE_KEYS) {
-        if (key === 'Property' || key in state) continue;
+        if (REQUIRED_ITEM_KEYS.has(key) || key in state) continue;
         delete item[key];
     }
 
